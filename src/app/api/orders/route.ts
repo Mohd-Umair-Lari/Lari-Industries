@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
+import mongoose from 'mongoose';
 import { authOptions } from '@/lib/auth';
 import connectDB from '@/lib/mongodb';
 import Order from '@/models/Order';
@@ -18,42 +19,52 @@ function generateProformaReceiptNumber(): string {
 
 export async function GET(req: NextRequest) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.email) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { searchParams } = new URL(req.url);
-    let email = searchParams.get('email');
-    const orderId = searchParams.get('orderId');
-
-    if (!email && !orderId) {
-      const session = await getServerSession(authOptions);
-      if (session?.user?.email) {
-        email = session.user.email;
-      }
-    }
-
-    if (!email && !orderId) {
-      return NextResponse.json(
-        { error: 'Provide email or orderId query parameter' },
-        { status: 400 }
-      );
-    }
+    const requestedEmail = searchParams.get('email')?.trim().toLowerCase();
+    const orderId = searchParams.get('orderId')?.trim();
+    const sessionEmail = session.user.email.toLowerCase();
+    const isAdmin = session.user.role === 'admin';
 
     await connectDB();
 
     if (orderId) {
-      const order = await Order.findOne({ razorpayOrderId: orderId })
+      const lookupFilter = mongoose.Types.ObjectId.isValid(orderId)
+        ? { $or: [{ razorpayOrderId: orderId }, { _id: orderId }] }
+        : { razorpayOrderId: orderId };
+
+      const order: any = await Order.findOne(lookupFilter)
         .select('-razorpaySignature -__v')
         .lean();
 
       if (!order) {
         return NextResponse.json({ error: 'Order not found' }, { status: 404 });
       }
-      return NextResponse.json({ order });
+
+      if (!isAdmin && order.shippingAddress?.email?.toLowerCase() !== sessionEmail) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+
+      return NextResponse.json({
+        order: { ...order, id: String(order.razorpayOrderId || order._id) },
+      });
     }
 
-    const orders = await Order.find({ 'shippingAddress.email': email!.toLowerCase() })
+    const targetEmail = isAdmin && requestedEmail ? requestedEmail : sessionEmail;
+    const rawOrders: any[] = await Order.find({ 'shippingAddress.email': targetEmail })
       .sort({ createdAt: -1 })
-      .limit(20)
+      .limit(50)
       .select('-razorpaySignature -__v')
       .lean();
+
+    const orders = rawOrders.map((order) => ({
+      ...order,
+      id: String(order.razorpayOrderId || order._id),
+    }));
 
     return NextResponse.json({ orders });
   } catch (error: any) {

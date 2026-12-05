@@ -1,4 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SITE_URL } from '@/lib/seo';
+
+export const metadata: Metadata = {
+  title: 'Privacy Policy',
+  description: 'Privacy Policy for Lari Industries accounts, B2B quotations, and export orders.',
+  alternates: { canonical: `${SITE_URL}/privacy` },
+};
 
 export default function PrivacyPage() {
   return (

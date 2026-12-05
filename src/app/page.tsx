@@ -7,6 +7,7 @@ import { ExclusiveRawHidesSection } from '@/components/home/ExclusiveRawHidesSec
 import { FeaturedCategories } from '@/components/home/FeaturedCategories';
 import { HeritageSection } from '@/components/home/HeritageSection';
 import { WhyChooseUs } from '@/components/home/WhyChooseUs';
+import { HomeFaqSection } from '@/components/home/HomeFaqSection';
 import { BulkInquiryCta } from '@/components/home/BulkInquiryCta';
 
 export default function HomePage() {
@@ -23,6 +24,8 @@ export default function HomePage() {
       <HeritageSection />
 
       <WhyChooseUs />
+
+      <HomeFaqSection />
 
       <BulkInquiryCta />
     </div>

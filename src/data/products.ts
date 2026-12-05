@@ -48,7 +48,6 @@ export const products: Product[] = [
     additionalImages: [
       '/static/images/Aprons/apron 2.jpg',
       '/static/images/Aprons/Apron 3.jpg',
-      '/static/images/Aprons/Apron image 1.jpg',
       '/static/images/Aprons/apron image 2.jpg',
       '/static/images/Aprons/apron image 3.jpg',
       '/static/images/Aprons/APRON IMAGE.jpg',

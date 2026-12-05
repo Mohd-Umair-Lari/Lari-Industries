@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
+import { useSession, signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -11,11 +11,8 @@ import {
   MapPin,
   Settings,
   LogOut,
-  Bell,
   CreditCard,
   Loader2,
-  Eye,
-  EyeOff,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
@@ -134,13 +131,13 @@ export default function AccountPage() {
               <ProfileTab user={session.user} />
             )}
             {activeTab === 'orders' && (
-              <OrdersTab orders={orders} loading={loadingOrders} onRefresh={fetchOrders} />
+              <OrdersTab orders={orders} loading={loadingOrders} />
             )}
             {activeTab === 'addresses' && (
               <AddressesTab />
             )}
             {activeTab === 'settings' && (
-              <SettingsTab onSignOut={() => router.push('/api/auth/signout?callbackUrl=/')} />
+              <SettingsTab onSignOut={() => signOut({ callbackUrl: '/' })} />
             )}
           </div>
         </div>
@@ -190,7 +187,7 @@ function ProfileTab({ user }: { user: any }) {
   );
 }
 
-function OrdersTab({ orders, loading, onRefresh }: { orders: Order[]; loading: boolean; onRefresh: () => void }) {
+function OrdersTab({ orders, loading }: { orders: Order[]; loading: boolean }) {
   if (loading) {
     return (
       <div className="flex justify-center py-12">
@@ -297,7 +294,9 @@ function SettingsTab({ onSignOut }: { onSignOut: () => void }) {
                 <p className="text-sm text-stone-500">Update your account password</p>
               </div>
             </div>
-            <Button variant="outline" size="sm">Update</Button>
+            <Link href="/auth/forgot-password">
+              <Button variant="outline" size="sm">Update</Button>
+            </Link>
           </div>
         </div>
       </div>

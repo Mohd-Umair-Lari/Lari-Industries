@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyRazorpaySignature, isRazorpayConfigured } from '@/lib/razorpay';
 import connectDB from '@/lib/mongodb';
 import Order from '@/models/Order';
+import { products } from '@/data/products';
 import { sendOrderConfirmationEmails } from '@/lib/email';
 
 function generateReceiptNumber(): string {
@@ -108,25 +109,37 @@ export async function POST(req: NextRequest) {
         console.log(`[MongoDB] Order ${receiptNumber} marked as PAID`);
       } else {
         if (orderData) {
+          const catalog = new Map(products.map((p) => [p.id, p]));
+          const mappedItems = (orderData.items || []).map((item: any) => {
+            const productId = item.product?.id || item.productId || 'unknown';
+            const catalogProduct = catalog.get(String(productId));
+            return {
+              productId,
+              name: catalogProduct?.name || item.product?.name || item.name || 'Unknown Product',
+              price: catalogProduct ? catalogProduct.price : Number(item.product?.price || item.price || 0),
+              quantity: Math.max(1, Number(item.quantity) || 1),
+              image: catalogProduct?.image || item.product?.image || item.image || '',
+              selectedSize: item.selectedSize,
+            };
+          });
+          const verifiedSubtotal = Number(
+            mappedItems.reduce((sum: number, i: { price: number; quantity: number }) => sum + i.price * i.quantity, 0).toFixed(2)
+          );
+          const discountAmt = Math.min(verifiedSubtotal, Math.max(0, Number(orderData.discountAmount || 0)));
+          const verifiedTotal = Number(Math.max(0, verifiedSubtotal - discountAmt).toFixed(2));
+
           const fallbackOrder = await Order.create({
             receiptNumber,
             razorpayOrderId: razorpay_order_id,
             razorpayPaymentId: razorpay_payment_id,
             razorpaySignature: razorpay_signature,
-            items: (orderData.items || []).map((item: any) => ({
-              productId: item.product?.id || item.productId || 'unknown',
-              name: item.product?.name || item.name || 'Unknown Product',
-              price: Number(item.product?.price || item.price || 0),
-              quantity: Number(item.quantity) || 1,
-              image: item.product?.image || item.image || '',
-              selectedSize: item.selectedSize,
-            })),
-            subtotal: Number(orderData.subtotal || orderData.total || 0),
+            items: mappedItems,
+            subtotal: verifiedSubtotal,
             discountCode: orderData.discountCode || null,
-            discountAmount: Number(orderData.discountAmount || 0),
-            tax: Number(orderData.tax || 0),
-            shipping: Number(orderData.shipping || 0),
-            total: Number(orderData.total || 0),
+            discountAmount: discountAmt,
+            tax: 0,
+            shipping: 0,
+            total: verifiedTotal,
             currency: 'USD',
             shippingAddress: normalizeShippingAddress(orderData.shippingAddress),
             status: 'PAID',

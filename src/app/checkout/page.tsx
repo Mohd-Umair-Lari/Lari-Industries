@@ -71,6 +71,7 @@ export default function CheckoutPage() {
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [addressLabel, setAddressLabel] = useState('Office');
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
@@ -146,7 +147,7 @@ export default function CheckoutPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
-          label: editingAddressId ? undefined : `Address ${savedAddresses.length + 1}`,
+          label: addressLabel.trim() || `Address ${savedAddresses.length + 1}`,
           isDefault: savedAddresses.length === 0,
         }),
       });
@@ -191,6 +192,7 @@ export default function CheckoutPage() {
 
   const handleEditAddress = (address: SavedAddress) => {
     setEditingAddressId(address._id);
+    setAddressLabel(address.label || 'Office');
     populateForm(address);
     setShowAddressForm(true);
     setSelectedAddressId(address._id);
@@ -498,7 +500,17 @@ export default function CheckoutPage() {
                   <span className="w-6 h-6 rounded-full bg-brand-500 text-white text-xs flex items-center justify-center font-bold">1</span>
                   <span>Shipping Address</span>
                 </h2>
-                <Button variant="outline" size="sm" onClick={() => { setShowAddressForm(true); setEditingAddressId(null); setSelectedAddressId(null); }}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setShowAddressForm(true);
+                    setEditingAddressId(null);
+                    setSelectedAddressId(null);
+                    setAddressLabel(`Address ${savedAddresses.length + 1}`);
+                  }}
+                >
                   <Plus className="w-4 h-4 mr-1" />
                   Add New
                 </Button>
@@ -516,7 +528,7 @@ export default function CheckoutPage() {
                   {savedAddresses.map((address) => (
                     <div
                       key={address._id}
-                      className={`relative p-4 rounded-xl border-2 transition-colors cursor-pointer ${
+                      className={`group relative p-4 rounded-xl border-2 transition-colors cursor-pointer ${
                         selectedAddressId === address._id
                           ? 'border-brand-500 bg-brand-50'
                           : 'border-stone-200 hover:border-stone-300'
@@ -549,15 +561,15 @@ export default function CheckoutPage() {
                             {address.city}, {address.state} {address.pincode}, {address.country}
                           </p>
                         </div>
-                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
-                          <button onClick={(e) => { e.stopPropagation(); handleEditAddress(address); }} className="p-1.5 text-stone-400 hover:text-brand-500 rounded-lg hover:bg-brand-50" aria-label="Edit">
+                        <div className="flex items-center gap-1 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                          <button type="button" onClick={(e) => { e.stopPropagation(); handleEditAddress(address); }} className="p-1.5 text-stone-400 hover:text-brand-500 rounded-lg hover:bg-brand-50" aria-label="Edit">
                             <Edit2 className="w-4 h-4" />
                           </button>
-                          <button onClick={(e) => { e.stopPropagation(); handleDeleteAddress(address._id); }} className="p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-red-50" aria-label="Delete">
+                          <button type="button" onClick={(e) => { e.stopPropagation(); handleDeleteAddress(address._id); }} className="p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-red-50" aria-label="Delete">
                             <Trash2 className="w-4 h-4" />
                           </button>
                           {!address.isDefault && (
-                            <button onClick={(e) => { e.stopPropagation(); handleSetDefault(address._id); }} className="p-1.5 text-stone-400 hover:text-brand-500 rounded-lg hover:bg-brand-50" aria-label="Set default">
+                            <button type="button" onClick={(e) => { e.stopPropagation(); handleSetDefault(address._id); }} className="p-1.5 text-stone-400 hover:text-brand-500 rounded-lg hover:bg-brand-50" aria-label="Set default">
                               <MapPin className="w-4 h-4" />
                             </button>
                           )}
@@ -574,7 +586,7 @@ export default function CheckoutPage() {
               <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-stone-200/80 space-y-4">
                 <h3 className="font-serif font-bold text-lg text-stone-900 border-b border-stone-100 pb-3 flex items-center gap-2">
                   <span className="w-6 h-6 rounded-full bg-brand-500 text-white text-xs flex items-center justify-center font-bold">
-                    {editingAddressId ? '✏️' : '+'}
+                    {editingAddressId ? '✎' : '+'}
                   </span>
                   <span>{editingAddressId ? 'Edit Address' : 'Add New Address'}</span>
                 </h3>
@@ -582,7 +594,7 @@ export default function CheckoutPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-xs font-bold text-stone-700 mb-1 block">Label *</label>
-                    <input type="text" name="label" required value={editingAddressId ? '' : `Address ${savedAddresses.length + 1}`} onChange={handleInputChange} placeholder="Home, Office, Warehouse" className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
+                    <input type="text" name="label" required value={addressLabel} onChange={(e) => setAddressLabel(e.target.value)} placeholder="Home, Office, Warehouse" className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
                   </div>
                 </div>
 
