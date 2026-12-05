@@ -27,7 +27,7 @@ const CATEGORY_ITEMS = [
     category: 'Aprons',
     priceInfo: 'From $2.50 / piece',
     count: '6 Products',
-    image: '/static/images/Aprons/Apron image 1.jpg',
+    image: '/static/images/Aprons/1.jpeg',
     description: 'Split leather, dangri coveralls, and cotton lab coats.',
   },
   {
@@ -39,8 +39,8 @@ const CATEGORY_ITEMS = [
     description: 'Extreme cut resistance, high heat protection up to 500°C.',
   },
   {
-    title: 'Industrial Safety',
-    category: 'Industrial Safety',
+    title: 'Welder Gloves',
+    category: 'Welder Gloves',
     priceInfo: 'From $0.40 / pair',
     count: '10 Products',
     image: '/static/images/Gloves Images/welder gloves 1.jpg',

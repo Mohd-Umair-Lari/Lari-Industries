@@ -38,7 +38,7 @@ export type ProductCategory =
   | 'Aprons'
   | 'Asbestos Gloves'
   | 'Export Gloves'
-  | 'Industrial Safety'
+  | 'Welder Gloves'
   | 'Leg Guards & Spats'
   | 'Harness Leather'
   | 'Hosiery Gloves'

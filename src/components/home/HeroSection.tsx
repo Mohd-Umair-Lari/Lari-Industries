@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { 
@@ -14,7 +14,32 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
+const APRON_HERO_IMAGES = [
+  {
+    src: '/static/images/Aprons/1.jpeg',
+    alt: 'Leather Welding & Safety Aprons Width Measurement',
+  },
+  {
+    src: '/static/images/Aprons/2.jpeg',
+    alt: 'Leather Welding & Safety Aprons Full Length',
+  },
+  {
+    src: '/static/images/Aprons/3.jpeg',
+    alt: 'Leather Welding & Safety Aprons Export Stack',
+  },
+];
+
 export const HeroSection = () => {
+  const [apronImageIdx, setApronImageIdx] = useState(0);
+  const [isApronHovered, setIsApronHovered] = useState(false);
+
+  useEffect(() => {
+    if (isApronHovered) return;
+    const timer = setInterval(() => {
+      setApronImageIdx((prev) => (prev + 1) % APRON_HERO_IMAGES.length);
+    }, 2800);
+    return () => clearInterval(timer);
+  }, [isApronHovered]);
   return (
     <section className="relative pt-12 pb-20 md:pt-20 md:pb-32 overflow-hidden bg-gradient-to-b from-stone-50 via-white to-stone-50">
       <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[700px] h-[450px] bg-gradient-to-tr from-brand-200/30 via-rose-100/20 to-amber-100/25 blur-3xl -z-10 rounded-full pointer-events-none" />
@@ -121,15 +146,41 @@ export const HeroSection = () => {
           {/* Card 3: Welding & Safety Aprons */}
           <Link
             href="/products?category=Aprons"
+            onMouseEnter={() => setIsApronHovered(true)}
+            onMouseLeave={() => setIsApronHovered(false)}
             className="group relative rounded-3xl p-6 bg-white/90 backdrop-blur-xl border border-stone-200/90 shadow-glass hover:shadow-glass-hover hover:-translate-y-1.5 transition-all duration-300 text-center flex flex-col items-center justify-center"
           >
-            <div className="relative w-44 h-44 mx-auto mb-4 rounded-2xl overflow-hidden bg-white border border-stone-100 shadow-sm group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
-              <Image
-                src="/static/images/Aprons/Apron image 1.jpg"
-                alt="Leather Welding & Safety Aprons"
-                fill
-                className="object-contain p-3"
-              />
+            <div className="relative w-44 h-44 mx-auto mb-4 rounded-2xl overflow-hidden bg-white border border-stone-100 shadow-sm group-hover:scale-105 transition-transform duration-300">
+              {APRON_HERO_IMAGES.map((img, idx) => (
+                <Image
+                  key={img.src}
+                  src={img.src}
+                  alt={img.alt}
+                  fill
+                  className={`object-cover transition-opacity duration-500 ${
+                    idx === apronImageIdx ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              ))}
+              <div className="absolute bottom-2 inset-x-0 z-10 flex items-center justify-center gap-1.5">
+                {APRON_HERO_IMAGES.map((img, idx) => (
+                  <button
+                    key={img.src}
+                    type="button"
+                    aria-label={`View apron image ${idx + 1}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setApronImageIdx(idx);
+                    }}
+                    className={`h-1.5 rounded-full transition-all ${
+                      idx === apronImageIdx
+                        ? 'w-4 bg-brand-600 shadow-sm'
+                        : 'w-1.5 bg-white/80 hover:bg-white'
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
             <h4 className="font-serif font-bold text-xl text-stone-900 group-hover:text-brand-600 transition-colors">
               Welding & Safety Aprons
