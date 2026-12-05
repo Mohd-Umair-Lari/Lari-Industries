@@ -7,14 +7,6 @@ import { ArrowRight } from 'lucide-react';
 
 const CATEGORY_ITEMS = [
   {
-    title: 'Welding & Work Aprons',
-    category: 'Aprons',
-    priceInfo: 'From $2.50 / piece',
-    count: '6 Products',
-    image: '/static/images/Aprons/Apron image 1.jpg',
-    description: 'Split leather, dangri coveralls, and cotton lab coats.',
-  },
-  {
     title: 'Raw Hides & Parchment',
     category: 'Raw Hides',
     priceInfo: '$27.50 / skin (hide)',
@@ -29,6 +21,14 @@ const CATEGORY_ITEMS = [
     count: '4 Products',
     image: '/static/images/Gloves Images/branded gloves 4.jpeg',
     description: 'Certified EN388:2016 split leather, Canadian drill, and drivers.',
+  },
+  {
+    title: 'Welding & Work Aprons',
+    category: 'Aprons',
+    priceInfo: 'From $2.50 / piece',
+    count: '6 Products',
+    image: '/static/images/Aprons/Apron image 1.jpg',
+    description: 'Split leather, dangri coveralls, and cotton lab coats.',
   },
   {
     title: 'Kevlar® Para-Aramid',
