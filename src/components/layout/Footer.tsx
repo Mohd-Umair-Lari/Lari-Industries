@@ -149,8 +149,8 @@ export const Footer = () => {
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-brand-500 flex-shrink-0" />
-                <a href="mailto:Larindustries@gmail.com" className="hover:text-white transition-colors">
-                  Larindustries@gmail.com
+                <a href="mailto:lariindustries@gmail.com" className="hover:text-white transition-colors">
+                  lariindustries@gmail.com
                 </a>
               </li>
               <li className="flex items-center gap-2.5">

@@ -81,7 +81,7 @@ function ContactContent() {
       } else {
         setStatus({
           success: false,
-          message: data.error || 'Failed to submit form. Please email Larindustries@gmail.com directly.',
+          message: data.error || 'Failed to submit form. Please email lariindustries@gmail.com directly.',
         });
       }
     } catch (err: any) {
@@ -158,8 +158,8 @@ function ContactContent() {
                   <div>
                     <h3 className="font-bold text-stone-900">Email Inquiries</h3>
                     <p className="text-stone-600 mt-0.5">
-                      <a href="mailto:Larindustries@gmail.com" className="hover:text-brand-600 font-semibold">
-                        Larindustries@gmail.com
+                      <a href="mailto:lariindustries@gmail.com" className="hover:text-brand-600 font-semibold">
+                        lariindustries@gmail.com
                       </a>
                     </p>
                     <span className="text-[10px] text-stone-400 block mt-1">

@@ -34,11 +34,11 @@ export const BulkInquiryCta = () => {
                 </Button>
               </Link>
               <a
-                href="mailto:Larindustries@gmail.com"
+                href="mailto:lariindustries@gmail.com"
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-stone-800/80 hover:bg-stone-800 text-stone-200 text-sm font-semibold border border-stone-700 transition-colors"
               >
                 <Mail className="w-4 h-4 text-brand-400" />
-                <span>Larindustries@gmail.com</span>
+                <span>lariindustries@gmail.com</span>
               </a>
               <a
                 href="tel:+919956675648"

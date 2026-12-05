@@ -4,7 +4,7 @@ import { SITE_URL } from '@/lib/seo';
 export const metadata: Metadata = {
   title: 'Contact & B2B Bulk RFQ — Lari Industries Kanpur',
   description:
-    'Request wholesale USD export quotes, Proforma Invoices, custom leather specifications, or parchment samples directly from Lari Industries in Kanpur, India (+91 99566 75648, Larindustries@gmail.com).',
+    'Request wholesale USD export quotes, Proforma Invoices, custom leather specifications, or parchment samples directly from Lari Industries in Kanpur, India (+91 99566 75648, lariindustries@gmail.com).',
   alternates: {
     canonical: `${SITE_URL}/contact`,
   },

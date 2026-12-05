@@ -13,7 +13,6 @@ import {
   X,
   ShieldCheck,
   ArrowRight,
-  PhoneCall,
   User,
   LogOut,
   ChevronDown,
@@ -64,34 +63,6 @@ export const Navbar = () => {
 
   return (
     <>
-      <div className="bg-stone-900 text-stone-300 text-xs py-2 px-4 border-b border-stone-800">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1 text-brand-400 font-medium">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              THINK SAFETY BEFORE YOU START
-            </span>
-            <span className="hidden md:inline-block text-stone-500">|</span>
-            <span className="hidden md:inline-block text-stone-400">
-              Kanpur Certified Safety Manufacturers • Estd. 2005
-            </span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="hidden sm:inline-flex items-center gap-1.5 font-medium text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-800/50">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              All Prices in USD ($)
-            </span>
-            <a
-              href="tel:+919956675648"
-              className="flex items-center gap-1 hover:text-white transition-colors"
-            >
-              <PhoneCall className="w-3 h-3 text-brand-400" />
-              <span className="hidden sm:inline">+91 99566 75648</span>
-            </a>
-          </div>
-        </div>
-      </div>
-
       <header
         className={`sticky top-0 z-40 transition-all duration-300 ${isScrolled
           ? 'bg-white/90 backdrop-blur-xl shadow-md border-b border-stone-200/80 py-3'

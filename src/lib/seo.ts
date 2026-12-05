@@ -12,7 +12,7 @@ export const ORGANIZATION_INFO = {
   slogan: 'Think Safety Before You Start',
   url: SITE_URL,
   logo: `${SITE_URL}/static/images/logo.jpg`,
-  email: 'Larindustries@gmail.com',
+  email: 'lariindustries@gmail.com',
   telephone: '+91-99566-75648',
   address: {
     streetAddress: 'C-33 Chandra Nagar, Lal Bangla',
