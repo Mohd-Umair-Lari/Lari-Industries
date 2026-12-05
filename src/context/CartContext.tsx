@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { Product } from '@/types/product';
 import { CartItem, ShippingAddress } from '@/types/cart';
-import { VALID_PROMO_CODES } from '@/lib/utils';
+import { VALID_PROMO_CODES, getMinOrderQuantity } from '@/lib/utils';
 
 interface CartContextType {
   cart: CartItem[];
@@ -30,10 +30,6 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-const FREE_SHIPPING_THRESHOLD_USD = 50.00;
-const STANDARD_SHIPPING_USD = 5.00;
-const TAX_RATE = 0.05;
-
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -46,7 +42,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const savedCart = localStorage.getItem('lari_cart_usd');
       if (savedCart) {
-        setCart(JSON.parse(savedCart));
+        const parsed = JSON.parse(savedCart) as CartItem[];
+        setCart(
+          parsed.map((item) => ({
+            ...item,
+            quantity: Math.max(
+              item.quantity || 1,
+              getMinOrderQuantity(item.product.category)
+            ),
+          }))
+        );
       }
       const savedAddress = localStorage.getItem('lari_shipping_address');
       if (savedAddress) {
@@ -73,7 +78,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [cart, isHydrated]);
 
-  const addToCart = (product: Product, quantity = 1, size?: string) => {
+  const addToCart = (product: Product, quantity?: number, size?: string) => {
+    const minQty = getMinOrderQuantity(product.category);
+    const requestedQty = quantity !== undefined ? Math.max(1, Math.floor(quantity)) : minQty;
+
     setCart((prevCart) => {
       const existingIndex = prevCart.findIndex(
         (item) => item.product.id === product.id && item.selectedSize === size
@@ -81,11 +89,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       if (existingIndex > -1) {
         const updated = [...prevCart];
-        updated[existingIndex].quantity += quantity;
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          quantity: Math.max(minQty, updated[existingIndex].quantity + requestedQty),
+        };
         return updated;
       }
 
-      return [...prevCart, { product, quantity, selectedSize: size }];
+      return [
+        ...prevCart,
+        { product, quantity: Math.max(minQty, requestedQty), selectedSize: size },
+      ];
     });
     setIsCartOpen(true);
   };
@@ -99,10 +113,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       removeFromCart(productId);
       return;
     }
+    const nextInt = Math.floor(quantity);
     setCart((prevCart) =>
-      prevCart.map((item) =>
-        item.product.id === productId ? { ...item, quantity } : item
-      )
+      prevCart.map((item) => {
+        if (item.product.id !== productId) return item;
+        const minQty = getMinOrderQuantity(item.product.category);
+        return { ...item, quantity: Math.max(minQty, nextInt) };
+      })
     );
   };
 
@@ -171,19 +188,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 
   const taxableAmount = Math.max(0, subtotal - discountAmount);
-  const tax = useMemo(
-    () => Number((taxableAmount * TAX_RATE).toFixed(2)),
-    [taxableAmount]
-  );
-
-  const shipping = useMemo(() => {
-    if (subtotal === 0) return 0;
-    return subtotal >= FREE_SHIPPING_THRESHOLD_USD ? 0 : STANDARD_SHIPPING_USD;
-  }, [subtotal]);
+  const tax = 0;
+  const shipping = 0;
 
   const total = useMemo(
-    () => Number((taxableAmount + tax + shipping).toFixed(2)),
-    [taxableAmount, tax, shipping]
+    () => Number(taxableAmount.toFixed(2)),
+    [taxableAmount]
   );
 
   return (

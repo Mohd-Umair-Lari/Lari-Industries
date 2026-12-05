@@ -14,7 +14,7 @@ import {
 import { Product } from '@/types/product';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
-import { formatUSD } from '@/lib/utils';
+import { formatUSD, getMinOrderQuantity, getMinOrderLabel } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { QuickViewModal } from './QuickViewModal';
 
@@ -30,6 +30,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className }) 
   const [addedAnimation, setAddedAnimation] = useState(false);
 
   const isFavorited = isInWishlist(product.id);
+  const minQty = getMinOrderQuantity(product.category);
+  const minOrderLabel = getMinOrderLabel(product.category);
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -37,7 +39,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className }) 
       window.location.href = `/contact?product=${encodeURIComponent(product.name)}`;
       return;
     }
-    addToCart(product, 1);
+    addToCart(product, minQty);
     setAddedAnimation(true);
     setTimeout(() => setAddedAnimation(false), 1500);
   };
@@ -118,10 +120,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className }) 
             </div>
 
             <Link href={`/products/${product.slug}`}>
-              <h3 className="font-serif font-bold text-sm sm:text-base text-stone-900 group-hover:text-brand-600 transition-colors line-clamp-1 mb-2">
+              <h3 className="font-serif font-bold text-sm sm:text-base text-stone-900 group-hover:text-brand-600 transition-colors line-clamp-1 mb-1">
                 {product.name}
               </h3>
             </Link>
+            <p className="text-[11px] font-semibold text-stone-500 mb-2">
+              Min. order: <span className="text-stone-700">{minOrderLabel}</span>
+            </p>
           </div>
 
           <div className="pt-2.5 sm:pt-3 border-t border-stone-100 flex items-center justify-between gap-2">

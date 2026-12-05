@@ -2,13 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import { isRazorpayConfigured, getRazorpayKeyId, getRazorpayKeySecret } from '@/lib/razorpay';
 import { products } from '@/data/products';
-import { VALID_PROMO_CODES } from '@/lib/utils';
+import { VALID_PROMO_CODES, getMinOrderQuantity, getMinOrderLabel } from '@/lib/utils';
 import connectDB from '@/lib/mongodb';
 import Order from '@/models/Order';
-
-const TAX_RATE = 0.05;
-const FREE_SHIPPING_THRESHOLD = 50;
-const STANDARD_SHIPPING = 5;
 
 function generateReceiptNumber(): string {
   const year = new Date().getFullYear();
@@ -64,6 +60,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const moqViolation = normalizedItems.find(
+      ({ product, quantity }) => quantity < getMinOrderQuantity(product!.category)
+    );
+    if (moqViolation) {
+      return NextResponse.json(
+        {
+          error: `Minimum order quantity for ${moqViolation.product!.name} (${moqViolation.product!.category}) is ${getMinOrderLabel(moqViolation.product!.category)}.`,
+        },
+        { status: 400 }
+      );
+    }
+
     const subtotal = normalizedItems.reduce(
       (sum, { product, quantity }) => sum + product!.price * quantity,
       0
@@ -73,9 +81,9 @@ export async function POST(req: NextRequest) {
         ? VALID_PROMO_CODES[discountCode.trim().toUpperCase()]
         : undefined;
     const discount = (subtotal * (promo?.percent || 0)) / 100;
-    const tax = (subtotal - discount) * TAX_RATE;
-    const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING;
-    const expectedAmount = Number((subtotal - discount + tax + shipping).toFixed(2));
+    const tax = 0;
+    const shipping = 0;
+    const expectedAmount = Number(Math.max(0, subtotal - discount).toFixed(2));
     const requestedAmount = Number(amount);
 
     if (
@@ -105,6 +113,14 @@ export async function POST(req: NextRequest) {
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
     const receiptId = receipt || `lari_${Date.now().toString().slice(-8)}`;
 
+    const destinationLabel = [
+      shippingAddress?.city,
+      shippingAddress?.state,
+      shippingAddress?.country,
+    ]
+      .filter(Boolean)
+      .join(', ');
+
     const rzpOrder = await razorpay.orders.create({
       amount: Math.round(expectedAmount * 100),
       currency: currency.toUpperCase(),
@@ -113,6 +129,10 @@ export async function POST(req: NextRequest) {
         company: 'Lari Industries Kanpur',
         itemsCount: items.length.toString(),
         currency: 'USD',
+        paymentScope: 'EX_WORKS_GOODS_ONLY',
+        shippingCharges: 'VARIABLE_PER_ADDRESS',
+        taxation: 'VARIABLE_PER_TAX_SLAB',
+        destination: destinationLabel || 'Not specified',
         customerEmail: shippingAddress?.email || '',
         customerName: shippingAddress?.fullName || '',
         ...notes,
@@ -168,6 +188,7 @@ export async function POST(req: NextRequest) {
         status: 'PENDING',
         paymentMethod: 'RAZORPAY',
         webhookVerified: false,
+        notes: 'Upfront Ex-Works goods payment via Razorpay; freight & regional tax slab quoted separately per delivery address.',
       });
 
       console.log(`[MongoDB] PENDING order created: ${receiptNumber} → Razorpay ${rzpOrder.id}`);

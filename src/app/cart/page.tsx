@@ -16,7 +16,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { formatUSD } from '@/lib/utils';
+import { formatUSD, getMinOrderQuantity, getMinOrderLabel } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 
 export default function CartPage() {
@@ -45,10 +45,6 @@ export default function CartPage() {
     setPromoMessage({ text: res.message, success: res.success });
     if (res.success) setPromoInput('');
   };
-
-  const freeShippingThreshold = 50.00;
-  const progress = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
-  const diff = Math.max(0, Number((freeShippingThreshold - subtotal).toFixed(2)));
 
   if (cart.length === 0) {
     return (
@@ -96,32 +92,25 @@ export default function CartPage() {
           </button>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-sm mb-8">
-          <div className="flex items-center justify-between text-xs sm:text-sm font-semibold text-stone-700 mb-2">
-            <span className="flex items-center gap-2">
-              <Truck className="w-4 h-4 text-brand-600" />
-              {diff > 0 ? (
-                <>Add <strong className="text-brand-600">${diff.toFixed(2)}</strong> more in products to qualify for <strong>FREE Shipping</strong></>
-              ) : (
-                <span className="text-emerald-700 font-bold flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" /> You have qualified for FREE Shipping!
-                </span>
-              )}
-            </span>
-            <span className="text-stone-400 font-bold">{progress}%</span>
-          </div>
-          <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-brand-500 rounded-full transition-all duration-500"
-              style={{ width: `${progress}%` }}
-            />
+        <div className="bg-amber-50/80 rounded-2xl p-4 border border-amber-200/80 shadow-sm mb-8">
+          <div className="flex items-start gap-3 text-xs sm:text-sm text-amber-950">
+            <Truck className="w-5 h-5 text-amber-700 mt-0.5 flex-shrink-0" />
+            <div>
+              <p className="font-bold">Direct Kanpur Manufacturer Terms &mdash; Variable Freight &amp; Taxation</p>
+              <p className="text-xs text-amber-900 mt-0.5 leading-relaxed">
+                No flat shipping fee or preset tax is charged upfront. At checkout, you can send an official order copy to receive exact shipping charges and applicable taxes/GST quoted according to your delivery address and regional taxation slab.
+              </p>
+            </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           <div className="lg:col-span-2 space-y-4">
             <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-stone-200/80 divide-y divide-stone-100">
-              {cart.map((item) => (
+              {cart.map((item) => {
+                const minQty = getMinOrderQuantity(item.product.category);
+                const minOrderLabel = getMinOrderLabel(item.product.category);
+                return (
                 <div
                   key={item.product.id}
                   className="py-6 first:pt-0 last:pb-0 flex flex-col sm:flex-row gap-6 items-start sm:items-center justify-between"
@@ -146,7 +135,7 @@ export default function CartPage() {
                         {item.product.name}
                       </Link>
                       <p className="text-xs text-stone-500 mt-0.5">
-                        Unit Price: <strong>{formatUSD(item.product.price, item.product.priceUnit)}</strong>
+                        Unit Price: <strong>{formatUSD(item.product.price, item.product.priceUnit)}</strong> • Min: <strong>{minOrderLabel}</strong>
                       </p>
                     </div>
                   </div>
@@ -155,7 +144,8 @@ export default function CartPage() {
                     <div className="flex items-center border border-stone-200 rounded-xl bg-stone-50">
                       <button
                         onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
-                        className="p-2 hover:bg-stone-200 text-stone-600 rounded-l-xl transition-colors"
+                        disabled={item.quantity <= minQty}
+                        className="p-2 hover:bg-stone-200 text-stone-600 rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         aria-label="Decrease quantity"
                       >
                         <Minus className="w-3.5 h-3.5" />
@@ -187,7 +177,8 @@ export default function CartPage() {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="flex justify-between items-center pt-2">
@@ -248,7 +239,7 @@ export default function CartPage() {
 
             <div className="space-y-3 text-sm text-stone-600 border-t border-stone-100 pt-4">
               <div className="flex justify-between">
-                <span>Subtotal</span>
+                <span>Goods Subtotal (Ex-Works)</span>
                 <span className="font-semibold text-stone-900">{formatUSD(subtotal)}</span>
               </div>
               {discountAmount > 0 && (
@@ -258,15 +249,15 @@ export default function CartPage() {
                 </div>
               )}
               <div className="flex justify-between">
-                <span>Standard Shipping</span>
-                <span>{shipping === 0 ? <strong className="text-emerald-600">FREE</strong> : formatUSD(shipping)}</span>
+                <span>Shipping &amp; Freight</span>
+                <span className="text-xs font-semibold text-amber-700">Variable (Per Address)</span>
               </div>
               <div className="flex justify-between">
-                <span>Estimated Export Tax (5%)</span>
-                <span>{formatUSD(tax)}</span>
+                <span>Taxes / GST / Duties</span>
+                <span className="text-xs font-semibold text-amber-700">Variable (Per Tax Slab)</span>
               </div>
               <div className="flex justify-between text-lg font-black text-stone-900 border-t border-stone-200 pt-4">
-                <span>Total Amount (USD)</span>
+                <span>Goods Total (USD)</span>
                 <span className="text-brand-600">{formatUSD(total)}</span>
               </div>
             </div>

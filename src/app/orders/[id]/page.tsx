@@ -217,13 +217,23 @@ export default function OrderDetailPage() {
             <div className="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-6">
               <h3 className="font-serif font-bold text-lg text-stone-900 mb-4 border-b border-stone-100 pb-3">Price Breakdown</h3>
               <dl className="space-y-3 text-sm">
-                <div className="flex justify-between"><dt>Subtotal</dt><dd className="font-medium">{formatUSD(order.subtotal)}</dd></div>
+                <div className="flex justify-between"><dt>Goods Subtotal (Ex-Works)</dt><dd className="font-medium">{formatUSD(order.subtotal)}</dd></div>
                 {order.discountAmount > 0 && (
                   <div className="flex justify-between text-emerald-600"><dt>Discount ({order.discountCode})</dt><dd className="font-medium">-{formatUSD(order.discountAmount)}</dd></div>
                 )}
-                <div className="flex justify-between"><dt>Shipping</dt><dd className="font-medium">{order.shipping === 0 ? 'FREE' : formatUSD(order.shipping)}</dd></div>
-                <div className="flex justify-between"><dt>Tax (5%)</dt><dd className="font-medium">{formatUSD(order.tax)}</dd></div>
-                <div className="flex justify-between text-base font-bold text-brand-600 border-t border-stone-200 pt-3"><dt>Total</dt><dd>{formatUSD(order.total)}</dd></div>
+                <div className="flex justify-between">
+                  <dt>Shipping &amp; Freight</dt>
+                  <dd className="font-medium text-amber-700">
+                    {order.shipping > 0 ? formatUSD(order.shipping) : 'Variable (Per destination address)'}
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt>Taxes / GST / Duties</dt>
+                  <dd className="font-medium text-amber-700">
+                    {order.tax > 0 ? formatUSD(order.tax) : 'Variable (Per applicable tax slab)'}
+                  </dd>
+                </div>
+                <div className="flex justify-between text-base font-bold text-brand-600 border-t border-stone-200 pt-3"><dt>Ex-Works Goods Total</dt><dd>{formatUSD(order.total)}</dd></div>
               </dl>
             </div>
           </div>

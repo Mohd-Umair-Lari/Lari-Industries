@@ -22,7 +22,7 @@ import {
 import { products } from '@/data/products';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
-import { formatUSD } from '@/lib/utils';
+import { formatUSD, getMinOrderQuantity, getMinOrderLabel } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { ProductCard } from '@/components/products/ProductCard';
 
@@ -37,7 +37,9 @@ export default function ProductDetailPage({
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
 
-  const [quantity, setQuantity] = useState(1);
+  const minQty = product ? getMinOrderQuantity(product.category) : 1;
+  const minOrderLabel = product ? getMinOrderLabel(product.category) : '1 pcs';
+  const [quantity, setQuantity] = useState(minQty);
   const [activeTab, setActiveTab] = useState<'specs' | 'applications' | 'shipping' | 'bulk'>('specs');
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -45,6 +47,7 @@ export default function ProductDetailPage({
     notFound();
   }
 
+  const effectiveQuantity = Math.max(minQty, quantity);
   const isFavorited = isInWishlist(product.id);
   const galleryImages = [product.image, ...(product.additionalImages || [])];
   const [activeImage, setActiveImage] = useState(product.image);
@@ -53,11 +56,11 @@ export default function ProductDetailPage({
     .slice(0, 4);
 
   const handleAddToCart = () => {
-    addToCart(product, quantity);
+    addToCart(product, effectiveQuantity);
   };
 
   const handleBuyNow = () => {
-    addToCart(product, quantity);
+    addToCart(product, effectiveQuantity);
     router.push('/checkout');
   };
 
@@ -228,12 +231,17 @@ export default function ProductDetailPage({
               </div>
 
               <div className="pt-6 border-t border-stone-200 space-y-4">
+                <div className="flex items-center justify-between rounded-xl bg-stone-50 border border-stone-200/80 px-4 py-2.5 text-xs">
+                  <span className="font-semibold text-stone-600">Minimum Order Quantity (MOQ)</span>
+                  <span className="font-bold text-brand-700">{minOrderLabel}</span>
+                </div>
+
                 {product.isCustomQuote ? (
                   <div className="space-y-3">
                     <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
                       <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
                       <span>
-                        This leather item is crafted strictly to custom dimensional requirements. Submit your custom length, width, and thickness for an immediate quote.
+                        This leather item is crafted strictly to custom dimensional requirements (minimum {minOrderLabel}). Submit your custom length, width, and thickness for an immediate quote.
                       </span>
                     </div>
                     <Link
@@ -250,14 +258,28 @@ export default function ProductDetailPage({
                       <span className="text-xs font-bold text-stone-700">Quantity:</span>
                       <div className="flex items-center border border-stone-300 rounded-xl bg-stone-50 shadow-sm">
                         <button
-                          onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                          className="p-2.5 hover:bg-stone-200 text-stone-700 rounded-l-xl transition-colors"
+                          onClick={() => setQuantity(Math.max(minQty, effectiveQuantity - 1))}
+                          disabled={effectiveQuantity <= minQty}
+                          aria-label="Decrease quantity"
+                          className="p-2.5 hover:bg-stone-200 text-stone-700 rounded-l-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <Minus className="w-4 h-4" />
                         </button>
-                        <span className="px-5 text-sm font-bold text-stone-900">{quantity}</span>
+                        <input
+                          type="number"
+                          min={minQty}
+                          value={quantity}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10);
+                            setQuantity(Number.isNaN(val) ? 0 : val);
+                          }}
+                          onBlur={() => setQuantity(Math.max(minQty, quantity || minQty))}
+                          aria-label="Quantity"
+                          className="w-16 text-center bg-transparent text-sm font-bold text-stone-900 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
                         <button
-                          onClick={() => setQuantity(quantity + 1)}
+                          onClick={() => setQuantity(effectiveQuantity + 1)}
+                          aria-label="Increase quantity"
                           className="p-2.5 hover:bg-stone-200 text-stone-700 rounded-r-xl transition-colors"
                         >
                           <Plus className="w-4 h-4" />
@@ -285,7 +307,7 @@ export default function ProductDetailPage({
                         className="py-4 text-sm"
                       >
                         <ShoppingBag className="w-4 h-4 mr-2" />
-                        <span>Add to Cart ({formatUSD(product.price * quantity)})</span>
+                        <span>Add to Cart ({formatUSD(product.price * effectiveQuantity)})</span>
                       </Button>
 
                       <Button

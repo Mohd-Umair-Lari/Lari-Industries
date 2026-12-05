@@ -44,14 +44,14 @@ export interface Order {
   currency: string;
   shippingAddress: ShippingAddress;
   status: 'PENDING' | 'PAID' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'REFUNDED';
-  paymentMethod: 'RAZORPAY';
+  paymentMethod: 'RAZORPAY' | 'ORDER_COPY';
   webhookVerified?: boolean;
   createdAt: string;
 }
 
 export interface LocalOrderSnapshot {
   id: string;
-  paymentId: string;
+  paymentId?: string;
   receiptNumber: string;
   items: CartItem[];
   subtotal: number;
@@ -62,5 +62,5 @@ export interface LocalOrderSnapshot {
   total: number;
   shippingAddress: ShippingAddress;
   createdAt: string;
-  paymentMethod: 'RAZORPAY';
+  paymentMethod: 'RAZORPAY' | 'ORDER_COPY';
 }

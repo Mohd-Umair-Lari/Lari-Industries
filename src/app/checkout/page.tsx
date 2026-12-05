@@ -24,7 +24,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { formatUSD } from '@/lib/utils';
+import { formatUSD, getMinOrderQuantity, getMinOrderLabel } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { ShippingAddress } from '@/types/cart';
 
@@ -74,6 +74,8 @@ export default function CheckoutPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
+  const [checkoutMode, setCheckoutMode] = useState<'ORDER_COPY' | 'RAZORPAY'>('ORDER_COPY');
+  const [acceptedVariableTerms, setAcceptedVariableTerms] = useState(false);
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -232,6 +234,68 @@ export default function CheckoutPage() {
         return;
       }
 
+      const moqViolation = cart.find(
+        (i) => i.quantity < getMinOrderQuantity(i.product.category)
+      );
+      if (moqViolation) {
+        setErrorMessage(
+          `Minimum order quantity for ${moqViolation.product.name} (${moqViolation.product.category}) is ${getMinOrderLabel(moqViolation.product.category)}.`
+        );
+        setIsProcessing(false);
+        return;
+      }
+
+      if (checkoutMode === 'ORDER_COPY') {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: cart.map((i) => ({
+              id: i.product.id,
+              name: i.product.name,
+              qty: i.quantity,
+              selectedSize: i.selectedSize,
+            })),
+            discountCode,
+            shippingAddress: formData,
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Failed to submit order copy.');
+        }
+
+        const orderCopySnapshot = {
+          id: data.orderId,
+          receiptNumber: data.receiptNumber,
+          items: cart,
+          total: data.total,
+          subtotal: data.subtotal,
+          tax: 0,
+          shipping: 0,
+          discountAmount: data.discountAmount,
+          discountCode,
+          shippingAddress: formData,
+          createdAt: new Date().toISOString(),
+          paymentMethod: 'ORDER_COPY' as const,
+        };
+        localStorage.setItem('lari_last_order', JSON.stringify(orderCopySnapshot));
+        clearCart();
+        router.push(
+          `/order-success?orderId=${encodeURIComponent(data.orderId)}&receipt=${encodeURIComponent(data.receiptNumber)}&mode=order-copy`
+        );
+        return;
+      }
+
+      if (checkoutMode === 'RAZORPAY' && !acceptedVariableTerms) {
+        setErrorMessage(
+          'Please confirm that you understand shipping charges and applicable taxes are variable and quoted separately from this upfront Ex-Works goods payment.'
+        );
+        setIsProcessing(false);
+        return;
+      }
+
       const orderRes = await fetch('/api/razorpay/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -243,6 +307,7 @@ export default function CheckoutPage() {
             customerName: formData.fullName,
             customerEmail: formData.email,
             company: formData.companyName || 'Individual',
+            paymentScope: 'Ex-Works Goods Only (Variable shipping & tax quoted separately)',
           },
           items: cart.map((i) => ({
             id: i.product.id,
@@ -265,14 +330,20 @@ export default function CheckoutPage() {
         throw new Error('Payment gateway SDK failed to load.');
       }
 
+      const destinationSummary = [formData.city, formData.country].filter(Boolean).join(', ');
       const options = {
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency || 'USD',
         name: 'Lari Industries',
-        description: `Order of ${cart.length} Safety Item(s)`,
+        description: `Ex-Works Goods Only (${cart.length} item(s)) — Variable Shipping & Tax Excluded`,
         image: '/static/images/logo.jpg',
         order_id: orderData.id,
+        notes: {
+          payment_scope: 'Ex-Works Goods Value Only',
+          shipping_charges: `Variable — Quoted separately for ${destinationSummary || 'delivery address'}`,
+          taxation: 'Variable — Per applicable regional tax slab',
+        },
         handler: async function (response: any) {
           try {
             const verifyRes = await fetch('/api/razorpay/verify-payment', {
@@ -287,10 +358,11 @@ export default function CheckoutPage() {
                   subtotal,
                   discountAmount,
                   discountCode,
-                  tax,
-                  shipping,
+                  tax: 0,
+                  shipping: 0,
                   total,
                   shippingAddress: formData,
+                  paymentMethod: 'RAZORPAY',
                 },
               }),
             });
@@ -305,12 +377,13 @@ export default function CheckoutPage() {
                 items: cart,
                 total,
                 subtotal,
-                tax,
-                shipping,
+                tax: 0,
+                shipping: 0,
                 discountAmount,
+                discountCode,
                 shippingAddress: formData,
                 createdAt: new Date().toISOString(),
-                paymentMethod: 'RAZORPAY',
+                paymentMethod: 'RAZORPAY' as const,
               };
               localStorage.setItem('lari_last_order', JSON.stringify(completedOrder));
               clearCart();
@@ -404,8 +477,8 @@ export default function CheckoutPage() {
 
         <div className="mb-8 p-4 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 text-amber-900 flex items-start gap-3">
           <Sparkles className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
-          <div className="text-xs">
-            <strong className="font-bold">Razorpay Integration Active:</strong> Live credentials in Vercel enable real payments. Sandbox mode allows end-to-end simulation.
+          <div className="text-xs leading-relaxed">
+            <strong className="font-bold">Direct Kanpur Manufacturer Terms:</strong> No flat shipping charge or fixed tax is billed online. Submit your checkout as an <strong>Official Order Copy</strong> and our Kanpur export desk will quote exact freight &amp; applicable regional taxation slabs for your delivery address.
           </div>
         </div>
 
@@ -590,7 +663,7 @@ export default function CheckoutPage() {
             <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-stone-200/80 space-y-4">
               <h2 className="font-serif font-bold text-lg text-stone-900 border-b border-stone-100 pb-3 flex items-center gap-2">
                 <span className="w-6 h-6 rounded-full bg-brand-500 text-white text-xs flex items-center justify-center font-bold">2</span>
-                <span>Contact Information</span>
+                <span>Contact &amp; Taxation Details</span>
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -601,34 +674,105 @@ export default function CheckoutPage() {
                   <label className="text-xs font-bold text-stone-700 mb-1 block">Phone *</label>
                   <input type="tel" name="phone" required value={formData.phone} onChange={handleInputChange} placeholder="+1 (555) 000-0000" className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
                 </div>
+                <div>
+                  <label className="text-xs font-bold text-stone-700 mb-1 block">Company Name (Optional)</label>
+                  <input type="text" name="companyName" value={formData.companyName || ''} onChange={handleInputChange} placeholder="Company / Importer Name" className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-stone-700 mb-1 block">GST / VAT / Tax ID (Optional)</label>
+                  <input type="text" name="gstNumber" value={formData.gstNumber || ''} onChange={handleInputChange} placeholder="For applicable tax slab calculation" className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
+                </div>
               </div>
             </div>
 
-            {/* Payment Method */}
+            {/* Order Submission Mode */}
             <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-stone-200/80 space-y-4">
               <h2 className="font-serif font-bold text-lg text-stone-900 border-b border-stone-100 pb-3 flex items-center gap-2">
                 <span className="w-6 h-6 rounded-full bg-brand-500 text-white text-xs flex items-center justify-center font-bold">3</span>
-                <span>Payment Method</span>
+                <span>Checkout &amp; Quotation Method</span>
               </h2>
-              <div className="p-4 rounded-2xl border-2 border-brand-500 bg-brand-50/20 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-brand-500 text-white flex items-center justify-center">
+
+              <button
+                type="button"
+                onClick={() => setCheckoutMode('ORDER_COPY')}
+                className={`w-full text-left p-4 rounded-2xl border-2 transition-all flex items-start justify-between gap-3 ${
+                  checkoutMode === 'ORDER_COPY'
+                    ? 'border-brand-500 bg-brand-50/30'
+                    : 'border-stone-200 hover:border-stone-300'
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-brand-500 text-white flex items-center justify-center flex-shrink-0">
+                    <Truck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-stone-900">
+                      Send Order Copy &amp; Request Freight / Tax Quote (Recommended)
+                    </h3>
+                    <p className="text-xs text-stone-500 mt-0.5 leading-relaxed">
+                      Dispatches an official Proforma Order Copy to your email &amp; our Kanpur factory. Shipping charges and applicable tax slabs are quoted precisely for your delivery address.
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap">
+                  Proforma Copy
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCheckoutMode('RAZORPAY')}
+                className={`w-full text-left p-4 rounded-2xl border-2 transition-all flex items-start justify-between gap-3 ${
+                  checkoutMode === 'RAZORPAY'
+                    ? 'border-brand-500 bg-brand-50/30'
+                    : 'border-stone-200 hover:border-stone-300'
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-stone-800 text-white flex items-center justify-center flex-shrink-0">
                     <CreditCard className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm text-stone-900">Razorpay Global Gateway</h3>
-                    <p className="text-xs text-stone-500">Visa, Mastercard, AMEX, UPI, NetBanking</p>
+                    <h3 className="font-bold text-sm text-stone-900">Pay Upfront Goods Value via Razorpay (Ex-Works Only)</h3>
+                    <p className="text-xs text-stone-500 mt-0.5 leading-relaxed">
+                      Pay only the Ex-Works product total ({formatUSD(total)}) upfront (Visa, Mastercard, AMEX, UPI). <strong>Shipping charges &amp; taxes are NOT included</strong> in this payment — they are variable by address, weight, and tax slab and are quoted separately before dispatch.
+                    </p>
                   </div>
                 </div>
-                <span className="text-xs font-bold px-2 py-0.5 rounded bg-brand-100 text-brand-800">USD ($)</span>
-              </div>
+                <span className="text-xs font-bold px-2 py-0.5 rounded bg-stone-100 text-stone-700 whitespace-nowrap">USD ($)</span>
+              </button>
+
+              {checkoutMode === 'RAZORPAY' && (
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 space-y-2.5">
+                  <div className="flex items-start gap-2.5 text-xs leading-relaxed">
+                    <AlertCircle className="w-4 h-4 text-amber-700 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="font-bold text-amber-950">Upfront Payment Scope &mdash; Variable Shipping &amp; Tax Notice</p>
+                      <p className="mt-1">
+                        Your Razorpay charge of <strong>{formatUSD(total)}</strong> settles the <strong>Ex-Works factory goods subtotal only</strong>. Shipping charges are variable depending on carton weight, freight mode (air/sea/surface), and your destination address (<strong>{[formData.city, formData.country].filter(Boolean).join(', ') || 'entered address'}</strong>), and taxes/GST are applied per regional taxation slabs. Both will be quoted and settled separately on your dispatch proforma.
+                      </p>
+                    </div>
+                  </div>
+                  <label className="flex items-start gap-2.5 text-xs font-semibold text-stone-800 cursor-pointer pt-1 border-t border-amber-200/80">
+                    <input
+                      type="checkbox"
+                      checked={acceptedVariableTerms}
+                      onChange={(e) => setAcceptedVariableTerms(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-amber-400 text-brand-600 focus:ring-brand-500"
+                    />
+                    <span>
+                      I understand this upfront Razorpay payment ({formatUSD(total)}) covers Ex-Works goods only, and variable shipping charges &amp; applicable taxes will be quoted separately for my delivery address.
+                    </span>
+                  </label>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Order Summary */}
           <div className="lg:col-span-5 space-y-6">
             <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-stone-200/80 space-y-6 sticky top-28">
-              <h2 className="font-serif font-black text-xl text-stone-900 border-b border-stone-100 pb-4">Order Review ({cart.length} items)</h2>
+              <h2 className="font-serif font-black text-xl text-stone-900 border-b border-stone-100 pb-4">Order Copy Summary ({cart.length} items)</h2>
 
               <div className="divide-y divide-stone-100 max-h-60 overflow-y-auto pr-2 space-y-3">
                 {cart.map((item) => (
@@ -645,21 +789,47 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
-              <div className="space-y-2 text-xs text-stone-600 border-t border-stone-100 pt-4">
-                <div className="flex justify-between"><span>Subtotal</span><span className="font-semibold text-stone-900">{formatUSD(subtotal)}</span></div>
-                {discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-600 font-semibold"><span>Discount ({discountCode})</span><span>-{formatUSD(discountAmount)}</span></div>
-                )}
-                <div className="flex justify-between"><span>Shipping</span><span>{shipping === 0 ? <strong className="text-emerald-600">FREE</strong> : formatUSD(shipping)}</span></div>
-                <div className="flex justify-between"><span>Tax (5%)</span><span>{formatUSD(tax)}</span></div>
-                <div className="flex justify-between text-base font-black text-stone-900 border-t border-stone-200 pt-3">
-                  <span>Total Payable</span><span className="text-brand-600 text-xl">{formatUSD(total)}</span>
+              <div className="space-y-2.5 text-xs text-stone-600 border-t border-stone-100 pt-4">
+                <div className="flex justify-between">
+                  <span>Goods Subtotal (Ex-Works)</span>
+                  <span className="font-semibold text-stone-900">{formatUSD(subtotal)}</span>
                 </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-emerald-600 font-semibold">
+                    <span>Discount ({discountCode})</span>
+                    <span>-{formatUSD(discountAmount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between items-start gap-2">
+                  <span>Shipping &amp; Freight</span>
+                  <span className="text-right font-semibold text-amber-700">
+                    Variable (Quoted for {formData.city || 'delivery address'}, {formData.country})
+                  </span>
+                </div>
+                <div className="flex justify-between items-start gap-2">
+                  <span>Taxes / GST / Duties</span>
+                  <span className="text-right font-semibold text-amber-700">
+                    Variable (Per {formData.country === 'India' ? 'GST slab' : 'export / regional tax slab'})
+                  </span>
+                </div>
+                <div className="flex justify-between text-base font-black text-stone-900 border-t border-stone-200 pt-3">
+                  <span>{checkoutMode === 'ORDER_COPY' ? 'Ex-Works Goods Total' : 'Upfront Goods Payment'}</span>
+                  <span className="text-brand-600 text-xl">{formatUSD(total)}</span>
+                </div>
+                <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-snug">
+                  {checkoutMode === 'ORDER_COPY'
+                    ? 'No shipping or tax is charged now. You will receive an order copy with exact variable freight & tax slab quotes.'
+                    : 'Upfront Razorpay payment covers Ex-Works goods only. Variable shipping & applicable taxes for your address are quoted & billed separately.'}
+                </p>
               </div>
 
-              <Button type="submit" isLoading={isProcessing} className="w-full py-4 text-base bg-brand-500 hover:bg-brand-600 shadow-xl shadow-brand-500/25">
+              <Button type="submit" isLoading={isProcessing} className="w-full py-4 text-sm sm:text-base bg-brand-500 hover:bg-brand-600 shadow-xl shadow-brand-500/25">
                 <Lock className="w-4 h-4 mr-2" />
-                <span>Pay {formatUSD(total)} with Razorpay</span>
+                <span>
+                  {checkoutMode === 'ORDER_COPY'
+                    ? `Send Order Copy (${formatUSD(total)} Ex-Works)`
+                    : `Pay ${formatUSD(total)} Upfront (Goods Only)`}
+                </span>
               </Button>
 
               <div className="text-[11px] text-stone-400 text-center space-y-1">

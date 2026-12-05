@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useWishlist } from '@/context/WishlistContext';
 import { useCart } from '@/context/CartContext';
-import { formatUSD } from '@/lib/utils';
+import { formatUSD, getMinOrderQuantity, getMinOrderLabel } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 
 export default function WishlistPage() {
@@ -20,7 +20,7 @@ export default function WishlistPage() {
   const { addToCart } = useCart();
 
   const handleMoveToCart = (product: any) => {
-    addToCart(product, 1);
+    addToCart(product, getMinOrderQuantity(product.category));
     removeFromWishlist(product.id);
   };
 
@@ -113,6 +113,9 @@ export default function WishlistPage() {
                       </span>
                     )}
                   </div>
+                  <p className="text-[11px] font-semibold text-stone-500 mt-1">
+                    Min. order: <span className="text-stone-700">{getMinOrderLabel(product.category)}</span>
+                  </p>
                 </div>
               </div>
 

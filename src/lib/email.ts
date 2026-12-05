@@ -184,6 +184,7 @@ interface OrderEmailData {
   currency: string;
   shippingAddress: EmailShippingAddress;
   status: string;
+  paymentMethod?: 'RAZORPAY' | 'ORDER_COPY';
   razorpayOrderId: string;
   razorpayPaymentId?: string;
   createdAt: Date;
@@ -204,8 +205,8 @@ function generateOrderItemsHtml(items: EmailOrderItem[]): string {
       (item) => `
     <tr style="border-bottom: 1px solid #e5e7eb;">
       <td style="padding: 12px 8px;">
-        <div style="font-weight: 600; color: #1f2937;">${item.name}</div>
-        ${item.selectedSize ? `<div style="font-size: 12px; color: #6b7280;">Size: ${item.selectedSize}</div>` : ''}
+        <div style="font-weight: 600; color: #1f2937;">${escapeHtml(item.name)}</div>
+        ${item.selectedSize ? `<div style="font-size: 12px; color: #6b7280;">Spec / Size: ${escapeHtml(item.selectedSize)}</div>` : ''}
       </td>
       <td style="padding: 12px 8px; text-align: center; color: #374151;">${item.quantity}</td>
       <td style="padding: 12px 8px; text-align: right; color: #374151;">${formatCurrency(item.price)}</td>
@@ -219,15 +220,66 @@ function generateOrderItemsHtml(items: EmailOrderItem[]): string {
 function generateShippingAddressHtml(address: EmailShippingAddress): string {
   return `
     <div style="font-size: 14px; color: #374151; line-height: 1.6;">
-      <strong>${address.fullName}</strong><br/>
-      ${address.companyName ? `${address.companyName}<br/>` : ''}
-      ${address.addressLine1}<br/>
-      ${address.addressLine2 ? `${address.addressLine2}<br/>` : ''}
-      ${address.city}, ${address.state || ''} ${address.pincode || ''}<br/>
-      ${address.country}<br/>
-      ${address.phone ? `Phone: ${address.phone}<br/>` : ''}
-      Email: ${address.email}
+      <strong>${escapeHtml(address.fullName)}</strong><br/>
+      ${address.companyName ? `${escapeHtml(address.companyName)}<br/>` : ''}
+      ${address.gstNumber ? `Tax / GST / VAT ID: <strong>${escapeHtml(address.gstNumber)}</strong><br/>` : ''}
+      ${escapeHtml(address.addressLine1)}<br/>
+      ${address.addressLine2 ? `${escapeHtml(address.addressLine2)}<br/>` : ''}
+      ${escapeHtml(address.city)}${address.state ? `, ${escapeHtml(address.state)}` : ''} ${escapeHtml(address.pincode || '')}<br/>
+      ${escapeHtml(address.country)}<br/>
+      ${address.phone ? `Phone: ${escapeHtml(address.phone)}<br/>` : ''}
+      Email: ${escapeHtml(address.email)}
     </div>
+  `;
+}
+
+function generatePriceSummaryFooterHtml(order: OrderEmailData, isOrderCopy: boolean): string {
+  const destinationLabel = escapeHtml(
+    [order.shippingAddress.city, order.shippingAddress.country].filter(Boolean).join(', ')
+  );
+  const discountRow = order.discountCode
+    ? `
+    <tr>
+      <td colspan="3" style="padding: 10px 8px; text-align: right; color: #059669;">Trade / Promo Discount (${escapeHtml(order.discountCode)})</td>
+      <td style="padding: 10px 8px; text-align: right; color: #059669; font-weight: 600;">-${formatCurrency(order.discountAmount)}</td>
+    </tr>
+  `
+    : '';
+
+  const shippingValueHtml =
+    order.shipping > 0
+      ? formatCurrency(order.shipping)
+      : `<span style="color: #b45309; font-size: 12px;">Variable &mdash; Quoted for ${destinationLabel || 'destination address'}</span>`;
+
+  const taxValueHtml =
+    order.tax > 0
+      ? formatCurrency(order.tax)
+      : `<span style="color: #b45309; font-size: 12px;">Variable &mdash; Per ${order.shippingAddress.country === 'India' ? 'applicable GST slab' : 'export / regional taxation slab'}</span>`;
+
+  const totalLabel = isOrderCopy
+    ? 'Ex-Works Goods Total (Before Freight &amp; Tax)'
+    : 'Goods Value Paid (Ex-Works USD)';
+
+  return `
+    <tfoot style="background: #f9fafb;">
+      <tr>
+        <td colspan="3" style="padding: 12px 8px; text-align: right; color: #374151;">Goods Subtotal (Ex-Works Kanpur)</td>
+        <td style="padding: 12px 8px; text-align: right; font-weight: 600; color: #1f2937;">${formatCurrency(order.subtotal)}</td>
+      </tr>
+      ${discountRow}
+      <tr>
+        <td colspan="3" style="padding: 10px 8px; text-align: right; color: #374151;">Freight &amp; Shipping Charges</td>
+        <td style="padding: 10px 8px; text-align: right; font-weight: 600;">${shippingValueHtml}</td>
+      </tr>
+      <tr>
+        <td colspan="3" style="padding: 10px 8px; text-align: right; color: #374151;">Taxes / GST / Duties</td>
+        <td style="padding: 10px 8px; text-align: right; font-weight: 600;">${taxValueHtml}</td>
+      </tr>
+      <tr style="border-top: 2px solid #e5e7eb;">
+        <td colspan="3" style="padding: 16px 8px 12px; text-align: right; color: #1f2937; font-size: 14px; font-weight: 700;">${totalLabel}</td>
+        <td style="padding: 16px 8px 12px; text-align: right; color: #dc2626; font-size: 18px; font-weight: 700;">${formatCurrency(order.total)}</td>
+      </tr>
+    </tfoot>
   `;
 }
 
@@ -237,16 +289,11 @@ export async function sendOrderConfirmationToBuyer(order: OrderEmailData): Promi
     return false;
   }
 
+  const isOrderCopy = order.paymentMethod === 'ORDER_COPY' || order.status === 'PROFORMA_REQUESTED';
   const itemsHtml = generateOrderItemsHtml(order.items);
   const shippingHtml = generateShippingAddressHtml(order.shippingAddress);
-  const discountRow = order.discountCode
-    ? `
-    <tr>
-      <td colspan="3" style="padding: 12px 8px; text-align: right; color: #059669;">Discount (${order.discountCode})</td>
-      <td style="padding: 12px 8px; text-align: right; color: #059669; font-weight: 600;">-${formatCurrency(order.discountAmount)}</td>
-    </tr>
-  `
-    : '';
+  const footerHtml = generatePriceSummaryFooterHtml(order, isOrderCopy);
+  const safeName = escapeHtml(order.shippingAddress.fullName);
 
   const html = `
     <!DOCTYPE html>
@@ -256,105 +303,96 @@ export async function sendOrderConfirmationToBuyer(order: OrderEmailData): Promi
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
     </head>
     <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f9fafb;">
-      <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-        <div style="background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+      <div style="max-width: 640px; margin: 0 auto; padding: 20px;">
+        <div style="background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid #e5e7eb;">
           <!-- Header -->
-          <div style="background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); padding: 32px 24px; text-align: center;">
-            <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 700;">Lari Industries</h1>
-            <p style="margin: 8px 0 0; color: #fecaca; font-size: 14px;">Industrial Safety & Leather Goods — Kanpur, India</p>
+          <div style="background: linear-gradient(135deg, #1c1917 0%, #292524 100%); padding: 28px 24px; border-bottom: 4px solid #dc2626;">
+            <p style="margin: 0 0 4px; color: #f59e0b; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;">Manufacturer Direct &bull; Est. 2005 &bull; Kanpur, India</p>
+            <h1 style="margin: 0; color: #ffffff; font-size: 26px; font-weight: 700;">Lari Industries</h1>
+            <p style="margin: 6px 0 0; color: #d6d3d1; font-size: 13px;">${isOrderCopy ? 'Official Checkout Order Copy &amp; Proforma Freight / Tax Request' : 'Commercial Order Confirmation &amp; Ex-Works Receipt'}</p>
           </div>
 
-          <!-- Confirmation Message -->
-          <div style="padding: 32px 24px;">
-            <h2 style="margin: 0 0 16px; color: #1f2937; font-size: 22px; font-weight: 700;">Order Confirmed! 🎉</h2>
-            <p style="margin: 0 0 24px; color: #4b5563; font-size: 15px; line-height: 1.6;">
-              Thank you for your order, <strong>${order.shippingAddress.fullName}</strong>! 
-              Your payment has been successfully processed and your order is now being prepared at our factory in Kanpur.
+          <div style="padding: 28px 24px;">
+            <h2 style="margin: 0 0 12px; color: #1f2937; font-size: 20px; font-weight: 700;">
+              ${isOrderCopy ? 'Order Copy Received &mdash; Freight &amp; Tax Quote Pending' : 'Order Confirmed &mdash; Goods Value Received'}
+            </h2>
+            <p style="margin: 0 0 20px; color: #4b5563; font-size: 14px; line-height: 1.6;">
+              Dear <strong>${safeName}</strong>,<br/>
+              ${
+                isOrderCopy
+                  ? 'Thank you for submitting your checkout order copy to Lari Industries. In line with standard manufacturing &amp; export trade terms, no flat shipping charge or preset tax has been added online. Our Kanpur export &amp; dispatch desk is calculating exact freight charges for your delivery address and applicable taxation slabs, and will share your finalized Proforma Invoice within 24 hours.'
+                  : 'Thank you for your order! Your Ex-Works goods payment has been confirmed. Freight charges and regional taxes/GST (where applicable) are variable by destination address and taxation slab and are coordinated directly by our Kanpur dispatch team.'
+              }
             </p>
 
             <!-- Order Details Card -->
-            <div style="background: #f9fafb; border-radius: 8px; padding: 20px; margin-bottom: 24px;">
+            <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px 20px; margin-bottom: 24px;">
               <table style="width: 100%; border-collapse: collapse;">
                 <tr>
-                  <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Order Reference</td>
-                  <td style="padding: 8px 0; text-align: right; font-weight: 600; color: #1f2937; font-family: monospace;">${order.receiptNumber}</td>
+                  <td style="padding: 6px 0; color: #6b7280; font-size: 13px;">Proforma / Order Ref</td>
+                  <td style="padding: 6px 0; text-align: right; font-weight: 700; color: #1f2937; font-family: monospace;">${escapeHtml(order.receiptNumber)}</td>
                 </tr>
                 <tr>
-                  <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Razorpay Order ID</td>
-                  <td style="padding: 8px 0; text-align: right; font-weight: 600; color: #1f2937; font-family: monospace; font-size: 13px;">${order.razorpayOrderId}</td>
+                  <td style="padding: 6px 0; color: #6b7280; font-size: 13px;">Tracking Reference</td>
+                  <td style="padding: 6px 0; text-align: right; font-weight: 600; color: #1f2937; font-family: monospace; font-size: 12px;">${escapeHtml(order.razorpayOrderId)}</td>
                 </tr>
                 <tr>
-                  <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Payment Status</td>
-                  <td style="padding: 8px 0; text-align: right;">
-                    <span style="background: #dcfce7; color: #166534; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">${order.status}</span>
+                  <td style="padding: 6px 0; color: #6b7280; font-size: 13px;">Order Status</td>
+                  <td style="padding: 6px 0; text-align: right;">
+                    <span style="background: ${isOrderCopy ? '#fef3c7' : '#dcfce7'}; color: ${isOrderCopy ? '#92400e' : '#166534'}; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;">${isOrderCopy ? 'ORDER COPY / QUOTE PENDING' : escapeHtml(order.status)}</span>
                   </td>
                 </tr>
                 <tr>
-                  <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Order Date</td>
-                  <td style="padding: 8px 0; text-align: right; font-weight: 600; color: #1f2937;">${order.createdAt.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</td>
+                  <td style="padding: 6px 0; color: #6b7280; font-size: 13px;">Trade Terms</td>
+                  <td style="padding: 6px 0; text-align: right; font-weight: 600; color: #1f2937; font-size: 13px;">Ex-Works Kanpur (Freight &amp; Tax Variable)</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 0; color: #6b7280; font-size: 13px;">Date</td>
+                  <td style="padding: 6px 0; text-align: right; font-weight: 600; color: #1f2937; font-size: 13px;">${order.createdAt.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</td>
                 </tr>
               </table>
             </div>
 
             <!-- Items Table -->
-            <h3 style="margin: 0 0 16px; color: #1f2937; font-size: 16px; font-weight: 600;">Order Items</h3>
+            <h3 style="margin: 0 0 12px; color: #1f2937; font-size: 15px; font-weight: 700;">Itemized Manufacturing Schedule</h3>
             <div style="overflow-x: auto; border: 1px solid #e5e7eb; border-radius: 8px;">
               <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
                 <thead>
                   <tr style="background: #f3f4f6;">
                     <th style="padding: 12px 8px; text-align: left; color: #374151; font-weight: 600; border-bottom: 2px solid #e5e7eb;">Item</th>
                     <th style="padding: 12px 8px; text-align: center; color: #374151; font-weight: 600; border-bottom: 2px solid #e5e7eb;">Qty</th>
-                    <th style="padding: 12px 8px; text-align: right; color: #374151; font-weight: 600; border-bottom: 2px solid #e5e7eb;">Price</th>
-                    <th style="padding: 12px 8px; text-align: right; color: #374151; font-weight: 600; border-bottom: 2px solid #e5e7eb;">Total</th>
+                    <th style="padding: 12px 8px; text-align: right; color: #374151; font-weight: 600; border-bottom: 2px solid #e5e7eb;">Unit Price</th>
+                    <th style="padding: 12px 8px; text-align: right; color: #374151; font-weight: 600; border-bottom: 2px solid #e5e7eb;">Line Total</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${itemsHtml}
                 </tbody>
-                <tfoot style="background: #f9fafb;">
-                  <tr>
-                    <td colspan="3" style="padding: 12px 8px; text-align: right; color: #374151;">Subtotal</td>
-                    <td style="padding: 12px 8px; text-align: right; font-weight: 600; color: #1f2937;">${formatCurrency(order.subtotal)}</td>
-                  </tr>
-                  ${discountRow}
-                  <tr>
-                    <td colspan="3" style="padding: 12px 8px; text-align: right; color: #374151;">Shipping</td>
-                    <td style="padding: 12px 8px; text-align: right; font-weight: 600; color: #1f2937;">${order.shipping === 0 ? '<span style="color: #059669;">FREE</span>' : formatCurrency(order.shipping)}</td>
-                  </tr>
-                  <tr>
-                    <td colspan="3" style="padding: 12px 8px; text-align: right; color: #374151;">Tax (5%)</td>
-                    <td style="padding: 12px 8px; text-align: right; font-weight: 600; color: #1f2937;">${formatCurrency(order.tax)}</td>
-                  </tr>
-                  <tr style="border-top: 2px solid #e5e7eb;">
-                    <td colspan="3" style="padding: 16px 8px 12px; text-align: right; color: #1f2937; font-size: 15px; font-weight: 700;">Grand Total</td>
-                    <td style="padding: 16px 8px 12px; text-align: right; color: #dc2626; font-size: 18px; font-weight: 700;">${formatCurrency(order.total)}</td>
-                  </tr>
-                </tfoot>
+                ${footerHtml}
               </table>
             </div>
 
             <!-- Shipping Address -->
-            <h3 style="margin: 24px 0 12px; color: #1f2937; font-size: 16px; font-weight: 600;">Shipping Address</h3>
-            <div style="background: #f9fafb; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+            <h3 style="margin: 24px 0 10px; color: #1f2937; font-size: 15px; font-weight: 700;">Consignee &amp; Delivery Address</h3>
+            <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
               ${shippingHtml}
             </div>
 
             <!-- Next Steps -->
-            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 20px; margin-bottom: 24px;">
-              <h4 style="margin: 0 0 12px; color: #1e40af; font-size: 14px; font-weight: 600;">What happens next?</h4>
-              <ul style="margin: 0; padding-left: 20px; color: #1e40af; font-size: 13px; line-height: 1.8;">
-                <li>Our Kanpur logistics team will process your order within 24 hours.</li>
-                <li>You will receive a separate email with tracking details once the shipment is dispatched.</li>
-                <li>For any queries, reply to this email or contact us at <strong>info@lariindustries.com</strong>.</li>
+            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 18px; margin-bottom: 16px;">
+              <h4 style="margin: 0 0 10px; color: #92400e; font-size: 14px; font-weight: 700;">Variable Freight &amp; Taxation Notes</h4>
+              <ul style="margin: 0; padding-left: 18px; color: #78350f; font-size: 13px; line-height: 1.7;">
+                <li><strong>Shipping / Freight:</strong> Calculated by carton weight, CBM volume, and your delivery address (Air Courier, Sea LCL/FCL, or Domestic Surface).</li>
+                <li><strong>Taxes / GST / Duties:</strong> Applied strictly per buyer jurisdiction and applicable taxation slabs (or zero-rated export LUT documentation where eligible).</li>
+                <li>Need urgent dispatch or custom packaging? Reply to this email or call <strong>+91 99566 75648</strong>.</li>
               </ul>
             </div>
           </div>
 
           <!-- Footer -->
-          <div style="background: #f9fafb; padding: 24px; text-align: center; border-top: 1px solid #e5e7eb;">
-            <p style="margin: 0 0 8px; color: #6b7280; font-size: 13px;">Lari Industries — Since 1998</p>
-            <p style="margin: 0 0 8px; color: #6b7280; font-size: 12px;">Kanpur, Uttar Pradesh, India</p>
-            <p style="margin: 0; color: #9ca3af; font-size: 12px;">This is an automated confirmation. Please do not reply directly to this email.</p>
+          <div style="background: #f9fafb; padding: 20px 24px; text-align: center; border-top: 1px solid #e5e7eb;">
+            <p style="margin: 0 0 6px; color: #4b5563; font-size: 13px; font-weight: 600;">Lari Industries &mdash; Kanpur, Uttar Pradesh, India</p>
+            <p style="margin: 0; color: #9ca3af; font-size: 12px;">Industrial Leather PPE &bull; Raw Hides &amp; Parchment &bull; Direct Factory Export</p>
           </div>
         </div>
       </div>
@@ -366,14 +404,17 @@ export async function sendOrderConfirmationToBuyer(order: OrderEmailData): Promi
     const result = await resend.emails.send({
       from: FROM_EMAIL,
       to: order.shippingAddress.email,
-      subject: `Order Confirmed — ${order.receiptNumber} | Lari Industries`,
+      replyTo: SELLER_EMAIL,
+      subject: isOrderCopy
+        ? `Order Copy & Proforma Quote Request — ${order.receiptNumber} | Lari Industries`
+        : `Order Confirmed — ${order.receiptNumber} | Lari Industries`,
       html,
     });
 
-    console.log('[Resend] Buyer confirmation sent:', result.data?.id);
+    console.log('[Resend] Buyer email sent:', result.data?.id);
     return true;
   } catch (error) {
-    console.error('[Resend] Failed to send buyer confirmation:', error);
+    console.error('[Resend] Failed to send buyer email:', error);
     return false;
   }
 }
@@ -384,16 +425,10 @@ export async function sendOrderNotificationToSeller(order: OrderEmailData): Prom
     return false;
   }
 
+  const isOrderCopy = order.paymentMethod === 'ORDER_COPY' || order.status === 'PROFORMA_REQUESTED';
   const itemsHtml = generateOrderItemsHtml(order.items);
   const shippingHtml = generateShippingAddressHtml(order.shippingAddress);
-  const discountRow = order.discountCode
-    ? `
-    <tr>
-      <td colspan="3" style="padding: 12px 8px; text-align: right; color: #059669;">Discount (${order.discountCode})</td>
-      <td style="padding: 12px 8px; text-align: right; color: #059669; font-weight: 600;">-${formatCurrency(order.discountAmount)}</td>
-    </tr>
-  `
-    : '';
+  const footerHtml = generatePriceSummaryFooterHtml(order, isOrderCopy);
 
   const html = `
     <!DOCTYPE html>
@@ -403,63 +438,67 @@ export async function sendOrderNotificationToSeller(order: OrderEmailData): Prom
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
     </head>
     <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f9fafb;">
-      <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-        <div style="background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+      <div style="max-width: 640px; margin: 0 auto; padding: 20px;">
+        <div style="background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid #e5e7eb;">
           <!-- Header -->
-          <div style="background: linear-gradient(135deg, #1f2937 0%, #374151 100%); padding: 32px 24px; text-align: center;">
-            <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 700;">🔔 New Order Received</h1>
-            <p style="margin: 8px 0 0; color: #9ca3af; font-size: 14px;">Lari Industries — Internal Notification</p>
+          <div style="background: linear-gradient(135deg, #1f2937 0%, #374151 100%); padding: 28px 24px; text-align: center;">
+            <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 700;">
+              ${isOrderCopy ? 'New Checkout Order Copy (Quote Freight &amp; Tax)' : 'New Paid Order Received'}
+            </h1>
+            <p style="margin: 8px 0 0; color: #d1d5db; font-size: 13px;">Lari Industries &mdash; Manufacturing &amp; Export Desk</p>
           </div>
 
           <!-- Alert Banner -->
-          <div style="background: #fef3c7; border-bottom: 1px solid #fcd34d; padding: 16px 24px; text-align: center;">
-            <span style="color: #92400e; font-weight: 600; font-size: 14px;">New order requires processing — ${order.receiptNumber}</span>
+          <div style="background: #fef3c7; border-bottom: 1px solid #fcd34d; padding: 14px 24px; text-align: center;">
+            <span style="color: #92400e; font-weight: 600; font-size: 14px;">
+              ${isOrderCopy ? `Action: Calculate shipping &amp; tax slab quote for ${escapeHtml(order.receiptNumber)}` : `Confirmed goods payment &mdash; ${escapeHtml(order.receiptNumber)}`}
+            </span>
           </div>
 
           <!-- Order Details -->
-          <div style="padding: 32px 24px;">
-            <div style="background: #f9fafb; border-radius: 8px; padding: 20px; margin-bottom: 24px;">
+          <div style="padding: 28px 24px;">
+            <div style="background: #f9fafb; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
               <table style="width: 100%; border-collapse: collapse;">
                 <tr>
-                  <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Order Reference</td>
-                  <td style="padding: 8px 0; text-align: right; font-weight: 600; color: #1f2937; font-family: monospace;">${order.receiptNumber}</td>
+                  <td style="padding: 6px 0; color: #6b7280; font-size: 13px;">Order / Proforma Ref</td>
+                  <td style="padding: 6px 0; text-align: right; font-weight: 700; color: #1f2937; font-family: monospace;">${escapeHtml(order.receiptNumber)}</td>
                 </tr>
                 <tr>
-                  <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Razorpay Order ID</td>
-                  <td style="padding: 8px 0; text-align: right; font-weight: 600; color: #1f2937; font-family: monospace; font-size: 13px;">${order.razorpayOrderId}</td>
+                  <td style="padding: 6px 0; color: #6b7280; font-size: 13px;">Internal Order ID</td>
+                  <td style="padding: 6px 0; text-align: right; font-weight: 600; color: #1f2937; font-family: monospace; font-size: 12px;">${escapeHtml(order.razorpayOrderId)}</td>
                 </tr>
                 ${order.razorpayPaymentId ? `
                 <tr>
-                  <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Razorpay Payment ID</td>
-                  <td style="padding: 8px 0; text-align: right; font-weight: 600; color: #1f2937; font-family: monospace; font-size: 13px;">${order.razorpayPaymentId}</td>
+                  <td style="padding: 6px 0; color: #6b7280; font-size: 13px;">Razorpay Payment ID</td>
+                  <td style="padding: 6px 0; text-align: right; font-weight: 600; color: #1f2937; font-family: monospace; font-size: 12px;">${escapeHtml(order.razorpayPaymentId)}</td>
                 </tr>
                 ` : ''}
                 <tr>
-                  <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Payment Status</td>
-                  <td style="padding: 8px 0; text-align: right;">
-                    <span style="background: #dcfce7; color: #166534; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">${order.status}</span>
+                  <td style="padding: 6px 0; color: #6b7280; font-size: 13px;">Status</td>
+                  <td style="padding: 6px 0; text-align: right;">
+                    <span style="background: ${isOrderCopy ? '#fef3c7' : '#dcfce7'}; color: ${isOrderCopy ? '#92400e' : '#166534'}; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;">${isOrderCopy ? 'ORDER COPY / QUOTE NEEDED' : escapeHtml(order.status)}</span>
                   </td>
                 </tr>
                 <tr>
-                  <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Order Date</td>
-                  <td style="padding: 8px 0; text-align: right; font-weight: 600; color: #1f2937;">${order.createdAt.toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+                  <td style="padding: 6px 0; color: #6b7280; font-size: 13px;">Order Date</td>
+                  <td style="padding: 6px 0; text-align: right; font-weight: 600; color: #1f2937; font-size: 13px;">${order.createdAt.toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
                 </tr>
                 <tr>
-                  <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Order Value</td>
-                  <td style="padding: 8px 0; text-align: right; font-weight: 700; color: #dc2626; font-size: 18px;">${formatCurrency(order.total)}</td>
+                  <td style="padding: 6px 0; color: #6b7280; font-size: 13px;">Goods Value (Ex-Works)</td>
+                  <td style="padding: 6px 0; text-align: right; font-weight: 700; color: #dc2626; font-size: 17px;">${formatCurrency(order.total)}</td>
                 </tr>
               </table>
             </div>
 
             <!-- Customer Info -->
-            <h3 style="margin: 0 0 12px; color: #1f2937; font-size: 16px; font-weight: 600;">Customer Details</h3>
+            <h3 style="margin: 0 0 12px; color: #1f2937; font-size: 15px; font-weight: 700;">Customer &amp; Consignee Details</h3>
             <div style="background: #f9fafb; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
               ${shippingHtml}
             </div>
 
             <!-- Items Table -->
-            <h3 style="margin: 0 0 16px; color: #1f2937; font-size: 16px; font-weight: 600;">Items Ordered</h3>
-            <div style="overflow-x: auto; border: 1px solid #e5e7eb; border-radius: 8px;">
+            <h3 style="margin: 0 0 12px; color: #1f2937; font-size: 15px; font-weight: 700;">Items Requested</h3>
+            <div style="overflow-x: auto; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 24px;">
               <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
                 <thead>
                   <tr style="background: #f3f4f6;">
@@ -472,44 +511,25 @@ export async function sendOrderNotificationToSeller(order: OrderEmailData): Prom
                 <tbody>
                   ${itemsHtml}
                 </tbody>
-                <tfoot style="background: #f9fafb;">
-                  <tr>
-                    <td colspan="3" style="padding: 12px 8px; text-align: right; color: #374151;">Subtotal</td>
-                    <td style="padding: 12px 8px; text-align: right; font-weight: 600; color: #1f2937;">${formatCurrency(order.subtotal)}</td>
-                  </tr>
-                  ${discountRow}
-                  <tr>
-                    <td colspan="3" style="padding: 12px 8px; text-align: right; color: #374151;">Shipping</td>
-                    <td style="padding: 12px 8px; text-align: right; font-weight: 600; color: #1f2937;">${order.shipping === 0 ? '<span style="color: #059669;">FREE</span>' : formatCurrency(order.shipping)}</td>
-                  </tr>
-                  <tr>
-                    <td colspan="3" style="padding: 12px 8px; text-align: right; color: #374151;">Tax (5%)</td>
-                    <td style="padding: 12px 8px; text-align: right; font-weight: 600; color: #1f2937;">${formatCurrency(order.tax)}</td>
-                  </tr>
-                  <tr style="border-top: 2px solid #e5e7eb;">
-                    <td colspan="3" style="padding: 16px 8px 12px; text-align: right; color: #1f2937; font-size: 15px; font-weight: 700;">Total</td>
-                    <td style="padding: 16px 8px 12px; text-align: right; color: #dc2626; font-size: 18px; font-weight: 700;">${formatCurrency(order.total)}</td>
-                  </tr>
-                </tfoot>
+                ${footerHtml}
               </table>
             </div>
 
             <!-- Action Required -->
-            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 20px;">
-              <h4 style="margin: 0 0 12px; color: #991b1b; font-size: 14px; font-weight: 600;">⚡ Action Required</h4>
-              <ul style="margin: 0; padding-left: 20px; color: #991b1b; font-size: 13px; line-height: 1.8;">
-                <li>Verify stock availability for all items.</li>
-                <li>Prepare shipment from Kanpur factory.</li>
-                <li>Generate air-waybill and update order with tracking.</li>
-                <li>Mark order as <strong>SHIPPED</strong> in the system once dispatched.</li>
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 18px;">
+              <h4 style="margin: 0 0 10px; color: #991b1b; font-size: 14px; font-weight: 700;">Seller Next Steps</h4>
+              <ul style="margin: 0; padding-left: 18px; color: #991b1b; font-size: 13px; line-height: 1.7;">
+                <li>Calculate gross/volumetric weight and quote exact freight for <strong>${escapeHtml(order.shippingAddress.city)}, ${escapeHtml(order.shippingAddress.country)}</strong>.</li>
+                <li>Determine applicable tax / GST / export LUT slab based on consignee address &amp; tax ID.</li>
+                <li>Reply directly to <strong>${escapeHtml(order.shippingAddress.email)}</strong> with the finalized Proforma Invoice including shipping &amp; taxes.</li>
               </ul>
             </div>
           </div>
 
           <!-- Footer -->
-          <div style="background: #f9fafb; padding: 24px; text-align: center; border-top: 1px solid #e5e7eb;">
-            <p style="margin: 0 0 8px; color: #6b7280; font-size: 13px;">Lari Industries — Internal Order Management</p>
-            <p style="margin: 0; color: #9ca3af; font-size: 12px;">This is an automated internal notification.</p>
+          <div style="background: #f9fafb; padding: 20px 24px; text-align: center; border-top: 1px solid #e5e7eb;">
+            <p style="margin: 0 0 6px; color: #6b7280; font-size: 13px;">Lari Industries &mdash; Internal Order Management</p>
+            <p style="margin: 0; color: #9ca3af; font-size: 12px;">Kanpur Manufacturing &amp; Export Division</p>
           </div>
         </div>
       </div>
@@ -521,7 +541,10 @@ export async function sendOrderNotificationToSeller(order: OrderEmailData): Prom
     const result = await resend.emails.send({
       from: FROM_EMAIL,
       to: SELLER_EMAIL,
-      subject: `🔔 New Order: ${order.receiptNumber} — ${formatCurrency(order.total)}`,
+      replyTo: order.shippingAddress.email,
+      subject: isOrderCopy
+        ? `New Order Copy (Quote Shipping & Tax): ${order.receiptNumber} — ${formatCurrency(order.total)}`
+        : `New Paid Order: ${order.receiptNumber} — ${formatCurrency(order.total)}`,
       html,
     });
 

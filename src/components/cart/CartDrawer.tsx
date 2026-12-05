@@ -15,7 +15,7 @@ import {
   Truck
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { formatUSD } from '@/lib/utils';
+import { formatUSD, getMinOrderQuantity, getMinOrderLabel } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 
 export const CartDrawer = () => {
@@ -50,10 +50,6 @@ export const CartDrawer = () => {
     }
   };
 
-  const freeShippingThreshold = 50.00;
-  const progressToFreeShipping = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
-  const amountNeeded = Math.max(0, Number((freeShippingThreshold - subtotal).toFixed(2)));
-
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
       <div
@@ -81,25 +77,12 @@ export const CartDrawer = () => {
             </button>
           </div>
 
-          <div className="px-5 py-3 bg-brand-50/50 border-b border-brand-100/50">
-            <div className="flex items-center justify-between text-xs font-semibold text-stone-700 mb-1.5">
-              <span className="flex items-center gap-1.5">
-                <Truck className="w-3.5 h-3.5 text-brand-600" />
-                {amountNeeded > 0 ? (
-                  <>Add <strong className="text-brand-600">${amountNeeded.toFixed(2)}</strong> more for FREE Shipping</>
-                ) : (
-                  <span className="text-emerald-700 font-bold flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> You unlocked FREE Shipping!
-                  </span>
-                )}
-              </span>
-              <span className="text-stone-500">{progressToFreeShipping}%</span>
-            </div>
-            <div className="w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-brand-500 rounded-full transition-all duration-500"
-                style={{ width: `${progressToFreeShipping}%` }}
-              />
+          <div className="px-5 py-3 bg-amber-50/70 border-b border-amber-200/60">
+            <div className="flex items-start gap-2 text-xs text-amber-950">
+              <Truck className="w-4 h-4 text-amber-700 mt-0.5 flex-shrink-0" />
+              <p className="leading-snug">
+                <strong>Factory-Direct Ex-Works Pricing:</strong> Freight &amp; taxes are variable and quoted per destination address &amp; tax slab on your order copy.
+              </p>
             </div>
           </div>
 
@@ -123,7 +106,10 @@ export const CartDrawer = () => {
                 </Button>
               </div>
             ) : (
-              cart.map((item) => (
+              cart.map((item) => {
+                const minQty = getMinOrderQuantity(item.product.category);
+                const minOrderLabel = getMinOrderLabel(item.product.category);
+                return (
                 <div
                   key={item.product.id}
                   className="flex gap-4 p-3 rounded-2xl bg-white border border-stone-100 shadow-sm hover:border-stone-200 transition-all"
@@ -155,14 +141,18 @@ export const CartDrawer = () => {
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                      <p className="text-xs text-stone-500">{item.product.category}</p>
+                      <p className="text-xs text-stone-500">
+                        {item.product.category} • <span className="font-semibold text-stone-600">Min: {minOrderLabel}</span>
+                      </p>
                     </div>
 
                     <div className="flex items-center justify-between mt-2">
                       <div className="flex items-center border border-stone-200 rounded-lg bg-stone-50">
                         <button
                           onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
-                          className="p-1.5 hover:bg-stone-200 rounded-l text-stone-600 transition-colors"
+                          disabled={item.quantity <= minQty}
+                          aria-label="Decrease quantity"
+                          className="p-1.5 hover:bg-stone-200 rounded-l text-stone-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
@@ -171,6 +161,7 @@ export const CartDrawer = () => {
                         </span>
                         <button
                           onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
+                          aria-label="Increase quantity"
                           className="p-1.5 hover:bg-stone-200 rounded-r text-stone-600 transition-colors"
                         >
                           <Plus className="w-3 h-3" />
@@ -188,7 +179,8 @@ export const CartDrawer = () => {
                     </div>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
 
@@ -234,7 +226,7 @@ export const CartDrawer = () => {
 
               <div className="space-y-1.5 text-xs text-stone-600 pt-2 border-t border-stone-200/80">
                 <div className="flex justify-between">
-                  <span>Subtotal</span>
+                  <span>Goods Subtotal (Ex-Works)</span>
                   <span className="font-semibold text-stone-900">{formatUSD(subtotal)}</span>
                 </div>
                 {discountAmount > 0 && (
@@ -244,15 +236,15 @@ export const CartDrawer = () => {
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span>Shipping (Standard)</span>
-                  <span>{shipping === 0 ? <strong className="text-emerald-600">FREE</strong> : formatUSD(shipping)}</span>
+                  <span>Shipping &amp; Freight</span>
+                  <span className="font-medium text-amber-700">Variable (Per Address)</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Estimated Tax (5%)</span>
-                  <span>{formatUSD(tax)}</span>
+                  <span>Taxes / GST / Duties</span>
+                  <span className="font-medium text-amber-700">Variable (Per Tax Slab)</span>
                 </div>
                 <div className="flex justify-between text-base font-bold text-stone-900 pt-2 border-t border-stone-300">
-                  <span>Total (USD)</span>
+                  <span>Goods Total (USD)</span>
                   <span className="text-brand-600">{formatUSD(total)}</span>
                 </div>
               </div>
@@ -271,7 +263,7 @@ export const CartDrawer = () => {
                   onClick={closeCart}
                   className="w-full block text-center py-2 text-xs font-semibold text-stone-600 hover:text-stone-900 hover:underline"
                 >
-                  View Full Cart & Shipping Calculator
+                  View Full Cart &amp; Order Summary
                 </Link>
               </div>
             </div>

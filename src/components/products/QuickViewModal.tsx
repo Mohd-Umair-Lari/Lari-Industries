@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { 
@@ -17,7 +17,7 @@ import {
 import { Product } from '@/types/product';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
-import { formatUSD } from '@/lib/utils';
+import { formatUSD, getMinOrderQuantity, getMinOrderLabel } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 
 interface QuickViewModalProps {
@@ -33,19 +33,26 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
 }) => {
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
-  const [quantity, setQuantity] = useState(1);
+  const minQty = getMinOrderQuantity(product.category);
+  const minOrderLabel = getMinOrderLabel(product.category);
+  const [quantity, setQuantity] = useState(minQty);
   const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    setQuantity(minQty);
+  }, [product.id, isOpen, minQty]);
 
   if (!isOpen) return null;
 
   const isFavorited = isInWishlist(product.id);
+  const effectiveQuantity = Math.max(minQty, quantity);
 
   const handleAdd = () => {
     if (product.isCustomQuote) {
       window.location.href = `/contact?product=${encodeURIComponent(product.name)}`;
       return;
     }
-    addToCart(product, quantity);
+    addToCart(product, effectiveQuantity);
     setAdded(true);
     setTimeout(() => {
       setAdded(false);
@@ -125,19 +132,35 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
             </div>
 
             <div className="space-y-4 pt-3 border-t border-stone-100">
+              <p className="text-xs font-semibold text-stone-600">
+                Minimum order quantity: <span className="font-bold text-stone-900">{minOrderLabel}</span>
+              </p>
+
               {!product.isCustomQuote && (
                 <div className="flex items-center justify-between">
                   <div className="flex items-center border border-stone-200 rounded-xl bg-stone-50">
                     <button
-                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      onClick={() => setQuantity(Math.max(minQty, effectiveQuantity - 1))}
+                      disabled={effectiveQuantity <= minQty}
                       aria-label="Decrease quantity"
-                      className="p-3 hover:bg-stone-200/60 text-stone-700 rounded-l-xl transition-colors active:scale-95"
+                      className="p-3 hover:bg-stone-200/60 text-stone-700 rounded-l-xl transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Minus className="w-4 h-4" />
                     </button>
-                    <span className="px-4 text-sm font-bold text-stone-900">{quantity}</span>
+                    <input
+                      type="number"
+                      min={minQty}
+                      value={quantity}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value, 10);
+                        setQuantity(Number.isNaN(val) ? 0 : val);
+                      }}
+                      onBlur={() => setQuantity(Math.max(minQty, quantity || minQty))}
+                      aria-label="Quantity"
+                      className="w-16 text-center bg-transparent text-sm font-bold text-stone-900 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
                     <button
-                      onClick={() => setQuantity(quantity + 1)}
+                      onClick={() => setQuantity(effectiveQuantity + 1)}
                       aria-label="Increase quantity"
                       className="p-3 hover:bg-stone-200/60 text-stone-700 rounded-r-xl transition-colors active:scale-95"
                     >
@@ -174,7 +197,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
                 ) : (
                   <>
                     <ShoppingBag className="w-4 h-4 mr-2" />
-                    Add {quantity} to Cart ({formatUSD(product.price * quantity)})
+                    Add {effectiveQuantity} to Cart ({formatUSD(product.price * effectiveQuantity)})
                   </>
                 )}
               </Button>

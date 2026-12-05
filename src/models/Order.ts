@@ -63,7 +63,7 @@ export interface IOrder extends Document {
     country: string;
   };
   status: 'PENDING' | 'PAID' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'REFUNDED';
-  paymentMethod: 'RAZORPAY';
+  paymentMethod: 'RAZORPAY' | 'ORDER_COPY';
   webhookVerified: boolean;
   emailsSent: boolean;
   notes?: string;
@@ -122,7 +122,7 @@ const OrderSchema = new Schema<IOrder>(
     },
     paymentMethod: {
       type: String,
-      enum: ['RAZORPAY'],
+      enum: ['RAZORPAY', 'ORDER_COPY'],
       default: 'RAZORPAY',
     },
     webhookVerified: {
