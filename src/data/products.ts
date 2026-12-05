@@ -106,14 +106,13 @@ export const products: Product[] = [
   },
   {
     id: 'lari-apr-04',
-    slug: 'cotton-safety-apron',
-    name: 'Cotton Safety Apron',
+    slug: 'cotton-safety-coat',
+    name: 'Cotton Safety Coat',
     category: 'Aprons',
-    price: 2.50,
-    originalPrice: 3.50,
+    price: 5.50,
     priceUnit: '/ piece',
     image: '/static/images/Aprons/lab coat 03.jpeg',
-    description: 'Lightweight breathable heavy-drill cotton safety apron ideal for assembly lines, packaging plants, light workshop handling, and warehousing.',
+    description: 'Lightweight breathable heavy-drill cotton safety coat ideal for assembly lines, packaging plants, light workshop handling, and warehousing.',
     features: [
       '100% heavy drill cotton fabric (300 GSM)',
       'Breathable all-day comfort',
@@ -192,6 +191,39 @@ export const products: Product[] = [
     inStock: true,
     rating: 4.7,
     reviewCount: 22
+  },
+  {
+    id: 'lari-apr-08',
+    slug: 'split-leather-safety-apron',
+    name: 'Split Leather Welding & Work Apron',
+    category: 'Aprons',
+    price: 3.50,
+    priceUnit: '/ piece',
+    image: '/static/images/Aprons/1.jpeg',
+    additionalImages: [
+      '/static/images/Aprons/2.jpeg',
+      '/static/images/Aprons/3.jpeg',
+    ],
+    description: 'Full-coverage natural split leather welding and workshop apron (24" x 41") featuring reinforced dual front utility pockets, piped edge binding, and adjustable quick-release buckle straps.',
+    features: [
+      'Genuine split cowhide leather in 24" width x 41" length full coverage',
+      'Dual stitched front utility pockets for welding rods and hand tools',
+      'Reinforced piped border binding to prevent edge fraying',
+      'Adjustable webbing straps with heavy-duty quick-release buckles'
+    ],
+    specs: {
+      material: 'Natural Split Cowhide Leather',
+      thickness: '1.2mm - 1.4mm',
+      grade: 'Industrial Welding & Workshop',
+      certification: 'EN ISO 11611 / CE Compliant',
+      averageSize: '24" W x 41" L',
+      origin: 'Kanpur, India',
+      application: 'Welding, Grinding, Metal Fabrication, General Workshop'
+    },
+    inStock: true,
+    rating: 4.9,
+    reviewCount: 16,
+    isNewArrival: true
   },
   {
     id: 'lari-asb-01',

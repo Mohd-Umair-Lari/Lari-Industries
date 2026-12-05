@@ -25,8 +25,8 @@ const CATEGORY_ITEMS = [
   {
     title: 'Welding & Work Aprons',
     category: 'Aprons',
-    priceInfo: 'From $2.50 / piece',
-    count: '6 Products',
+    priceInfo: 'From $3.50 / piece',
+    count: '7 Products',
     image: '/static/images/Aprons/1.jpeg',
     description: 'Split leather, dangri coveralls, and cotton lab coats.',
   },
