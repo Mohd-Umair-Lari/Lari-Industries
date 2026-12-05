@@ -112,16 +112,11 @@ export const products: Product[] = [
     price: 2.50,
     originalPrice: 3.50,
     priceUnit: '/ piece',
-    image: '/static/images/Aprons/cotton apron 1.jpg',
+    image: '/static/images/Aprons/cotton apron main.jpg',
     additionalImages: [
-      '/static/images/Aprons/cotton apron 1 JPG.jpg',
-      '/static/images/Aprons/cotton apron 2 JPG.jpg',
       '/static/images/Aprons/cotton apron 2.jpg',
       '/static/images/Aprons/cotton apron 3.jpg',
-      '/static/images/Aprons/cotton apron 4.jpg',
-      '/static/images/Aprons/cotton apron 5.jpg',
-      '/static/images/Aprons/cotton apron 6 JPG.jpg',
-      '/static/images/Aprons/cotton apron 6.jpg',
+      '/static/images/Aprons/cotton apron stack.jpg',
     ],
     description: 'Lightweight breathable heavy-drill cotton safety apron ideal for assembly lines, packaging plants, light workshop handling, and warehousing.',
     features: [
