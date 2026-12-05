@@ -112,12 +112,7 @@ export const products: Product[] = [
     price: 2.50,
     originalPrice: 3.50,
     priceUnit: '/ piece',
-    image: '/static/images/Aprons/cotton apron main.jpg',
-    additionalImages: [
-      '/static/images/Aprons/cotton apron 2.jpg',
-      '/static/images/Aprons/cotton apron 3.jpg',
-      '/static/images/Aprons/cotton apron stack.jpg',
-    ],
+    image: '/static/images/Aprons/lab coat 03.jpeg',
     description: 'Lightweight breathable heavy-drill cotton safety apron ideal for assembly lines, packaging plants, light workshop handling, and warehousing.',
     features: [
       '100% heavy drill cotton fabric (300 GSM)',
@@ -390,6 +385,34 @@ export const products: Product[] = [
     isFeatured: true
   },
   {
+    id: 'lari-exp-07',
+    slug: 'leather-driving-gloves',
+    name: 'Leather Driving Gloves',
+    category: 'Export Gloves',
+    price: 1.84,
+    priceUnit: '/ pair',
+    image: '/static/images/Gloves Images/driving glove 1.jpeg',
+    description: 'Natural grey split leather driving and utility glove crafted with an ergonomic keystone thumb, shirred elastic wrist back, and red piped hem binding for secure grip and flexibility.',
+    features: [
+      'Supple natural grey split cowhide leather construction',
+      'Ergonomic keystone thumb for natural grip and reduced hand fatigue',
+      'Shirred elasticized wrist back for a snug, debris-free fit',
+      'Red piped hem cuff binding with reinforced finger seams'
+    ],
+    specs: {
+      material: 'Natural Grey Split Cowhide Leather',
+      thickness: '1.1mm - 1.2mm',
+      grade: 'Export Driver Grade A',
+      certification: 'EN 388:2016 Compliant',
+      origin: 'Kanpur, India',
+      application: 'Commercial Driving, Equipment Operation, Warehousing, Utility'
+    },
+    inStock: true,
+    rating: 4.8,
+    reviewCount: 19,
+    isNewArrival: true
+  },
+  {
     id: 'lari-ind-01',
     slug: 'leather-welding-gloves',
     name: 'Leather Welding Gloves',
@@ -567,6 +590,119 @@ export const products: Product[] = [
     inStock: true,
     rating: 4.9,
     reviewCount: 39
+  },
+  {
+    id: 'lari-ind-13',
+    slug: 'leather-welding-gloves-16-inch-grey',
+    name: 'Leather Welding Gloves',
+    category: 'Industrial Safety',
+    price: 3.50,
+    priceUnit: '/ pair',
+    image: '/static/images/Gloves Images/Welding glove 1jpeg.jpeg',
+    description: '16-inch heavy-duty natural grey split cowhide leather welding gauntlet featuring reinforced palm and thumb guard stitching for full forearm spark and slag protection.',
+    features: [
+      '16-inch extended gauntlet coverage for hand, wrist, and forearm',
+      'Reinforced split leather palm patch and wing thumb shield',
+      'Heavy-duty Kevlar-style heat-resistant lockstitching',
+      'Soft internal cotton lining for comfort during extended welding'
+    ],
+    specs: {
+      material: 'Natural Grey Split Cowhide Leather',
+      thickness: '1.3mm - 1.5mm',
+      grade: 'Industrial Welder Grade A',
+      certification: 'EN 12477 Type A / EN 407',
+      origin: 'Kanpur, India',
+      application: 'Stick, MIG, Arc Welding, Heavy Metal Fabrication'
+    },
+    inStock: true,
+    rating: 4.9,
+    reviewCount: 24,
+    isNewArrival: true
+  },
+  {
+    id: 'lari-ind-14',
+    slug: 'leather-welding-gloves-red-gauntlet',
+    name: 'Leather Welding Gloves',
+    category: 'Industrial Safety',
+    price: 3.75,
+    priceUnit: '/ pair',
+    image: '/static/images/Gloves Images/Welding glove 2.jpeg',
+    description: 'Bright red heat-treated split cowhide welding gauntlet with white welted finger seams and reinforced double-stitched cuff for radiant heat and molten spatter resistance.',
+    features: [
+      'Heat-treated red split cowhide leather construction',
+      'Protective white welted seams along thumb and fingers',
+      'Wide flared gauntlet cuff for quick removal',
+      'Full insulated cotton lining against thermal transfer'
+    ],
+    specs: {
+      material: 'Heat-Treated Red Split Cowhide',
+      thickness: '1.4mm - 1.6mm',
+      grade: 'Heavy Duty Welding Grade',
+      certification: 'EN 12477 Type A / EN 388',
+      origin: 'Kanpur, India',
+      application: 'MIG/MAG Welding, Foundry Pouring, Plasma Cutting'
+    },
+    inStock: true,
+    rating: 4.9,
+    reviewCount: 18,
+    isNewArrival: true
+  },
+  {
+    id: 'lari-ind-15',
+    slug: 'leather-welding-gloves-crimson-welted',
+    name: 'Leather Welding Gloves',
+    category: 'Industrial Safety',
+    price: 4.25,
+    priceUnit: '/ pair',
+    image: '/static/images/Gloves Images/Welding glove 3.jpeg',
+    description: 'Premium deep crimson split leather welding gauntlet engineered with contrast blue welted seams, reinforced thumb crotch, and extra-thick thermal lining for extreme-heat welding.',
+    features: [
+      'Premium thick crimson split cowhide for high thermal endurance',
+      'Reinforced blue welted seams shielding exposed thread lines',
+      'Extra-long gauntlet cuff with full internal fleece/cotton liner',
+      'High puncture, abrasion, and molten metal splash protection'
+    ],
+    specs: {
+      material: 'Premium Crimson Split Cowhide Leather',
+      thickness: '1.5mm - 1.7mm',
+      grade: 'Export Premium Heavy Welder',
+      certification: 'EN 12477 Type A / EN 407',
+      origin: 'Kanpur, India',
+      application: 'Heavy Structural Welding, Boiler Making, Smelting'
+    },
+    inStock: true,
+    rating: 5.0,
+    reviewCount: 21,
+    isNewArrival: true,
+    isFeatured: true
+  },
+  {
+    id: 'lari-ind-16',
+    slug: 'leather-welding-gloves-short-cuff-grey',
+    name: 'Leather Welding Gloves',
+    category: 'Industrial Safety',
+    price: 2.25,
+    priceUnit: '/ pair',
+    image: '/static/images/Gloves Images/Welding glove 4.jpeg',
+    description: 'Durable grey split leather short-cuff welding and fabrication glove built with a stiffened safety cuff, wing thumb, and double-stitched stress seams for high-dexterity shop work.',
+    features: [
+      'Flexible natural grey split cowhide leather shell',
+      'Stiffened protective safety cuff for wrist shielding',
+      'Ergonomic wing thumb for improved torch and tool grip',
+      'Double-stitched stress zones for extended service life'
+    ],
+    specs: {
+      material: 'Grey Split Cowhide Leather',
+      thickness: '1.2mm - 1.4mm',
+      grade: 'Standard Welder & Fabrication',
+      certification: 'EN 388 / EN 407 Compliant',
+      origin: 'Kanpur, India',
+      application: 'TIG/Light MIG Welding, Grinding, Workshop Fabrication'
+    },
+    inStock: true,
+    rating: 4.8,
+    reviewCount: 15,
+    isNewArrival: true
   },
   {
     id: 'lari-leg-01',

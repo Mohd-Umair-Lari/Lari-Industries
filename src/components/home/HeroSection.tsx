@@ -85,73 +85,55 @@ export const HeroSection = () => {
           {/* Card 1: Raw Hides & Parchment */}
           <Link
             href="/products?category=Raw%20Hides"
-            className="group relative rounded-3xl p-6 bg-white/90 backdrop-blur-xl border border-stone-200/90 shadow-glass hover:shadow-glass-hover hover:-translate-y-1.5 transition-all duration-300 text-center flex flex-col justify-between"
+            className="group relative rounded-3xl p-6 bg-white/90 backdrop-blur-xl border border-stone-200/90 shadow-glass hover:shadow-glass-hover hover:-translate-y-1.5 transition-all duration-300 text-center flex flex-col items-center justify-center"
           >
-            <div>
-              <div className="relative w-44 h-44 mx-auto mb-4 rounded-2xl overflow-hidden bg-white border border-stone-100 shadow-sm group-hover:scale-105 transition-transform duration-300">
-                <Image
-                  src="/static/images/rawhides/parchment-sheet-1.jpeg"
-                  alt="Bleached Raw Hides & Parchment"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <h4 className="font-serif font-bold text-xl text-stone-900 group-hover:text-brand-600 transition-colors">
-                Raw Hides & Parchment
-              </h4>
+            <div className="relative w-44 h-44 mx-auto mb-4 rounded-2xl overflow-hidden bg-white border border-stone-100 shadow-sm group-hover:scale-105 transition-transform duration-300">
+              <Image
+                src="/static/images/rawhides/parchment-sheet-1.jpeg"
+                alt="Bleached Raw Hides & Parchment"
+                fill
+                className="object-cover"
+              />
             </div>
-            <div className="mt-4 pt-3 border-t border-stone-100 inline-flex items-center justify-center text-sm font-bold text-brand-600 group-hover:text-brand-700">
-              <span>$27.50 / skin (hide)</span>
-              <ArrowRight className="w-4 h-4 ml-1.5 transition-transform duration-200 group-hover:translate-x-1" />
-            </div>
+            <h4 className="font-serif font-bold text-xl text-stone-900 group-hover:text-brand-600 transition-colors">
+              Raw Hides & Parchment
+            </h4>
           </Link>
 
           {/* Card 2: Safety Gloves Series */}
           <Link
             href="/products?category=Export%20Gloves"
-            className="group relative rounded-3xl p-6 bg-white/90 backdrop-blur-xl border border-stone-200/90 shadow-glass hover:shadow-glass-hover hover:-translate-y-1.5 transition-all duration-300 text-center flex flex-col justify-between"
+            className="group relative rounded-3xl p-6 bg-white/90 backdrop-blur-xl border border-stone-200/90 shadow-glass hover:shadow-glass-hover hover:-translate-y-1.5 transition-all duration-300 text-center flex flex-col items-center justify-center"
           >
-            <div>
-              <div className="relative w-44 h-44 mx-auto mb-4 rounded-2xl overflow-hidden bg-white border border-stone-100 shadow-sm group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
-                <Image
-                  src="/static/images/Gloves Images/branded gloves 4.jpeg"
-                  alt="Lari CE Certified Safety Gloves"
-                  fill
-                  className="object-contain p-3"
-                />
-              </div>
-              <h4 className="font-serif font-bold text-xl text-stone-900 group-hover:text-brand-600 transition-colors">
-                Safety Gloves Series
-              </h4>
+            <div className="relative w-44 h-44 mx-auto mb-4 rounded-2xl overflow-hidden bg-white border border-stone-100 shadow-sm group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
+              <Image
+                src="/static/images/Gloves Images/branded gloves 4.jpeg"
+                alt="Lari CE Certified Safety Gloves"
+                fill
+                className="object-contain p-3"
+              />
             </div>
-            <div className="mt-4 pt-3 border-t border-stone-100 inline-flex items-center justify-center text-sm font-bold text-brand-600 group-hover:text-brand-700">
-              <span>From $0.40 / pair</span>
-              <ArrowRight className="w-4 h-4 ml-1.5 transition-transform duration-200 group-hover:translate-x-1" />
-            </div>
+            <h4 className="font-serif font-bold text-xl text-stone-900 group-hover:text-brand-600 transition-colors">
+              Safety Gloves Series
+            </h4>
           </Link>
 
           {/* Card 3: Welding & Safety Aprons */}
           <Link
             href="/products?category=Aprons"
-            className="group relative rounded-3xl p-6 bg-white/90 backdrop-blur-xl border border-stone-200/90 shadow-glass hover:shadow-glass-hover hover:-translate-y-1.5 transition-all duration-300 text-center flex flex-col justify-between"
+            className="group relative rounded-3xl p-6 bg-white/90 backdrop-blur-xl border border-stone-200/90 shadow-glass hover:shadow-glass-hover hover:-translate-y-1.5 transition-all duration-300 text-center flex flex-col items-center justify-center"
           >
-            <div>
-              <div className="relative w-44 h-44 mx-auto mb-4 rounded-2xl overflow-hidden bg-white border border-stone-100 shadow-sm group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
-                <Image
-                  src="/static/images/Aprons/Apron image 1.jpg"
-                  alt="Leather Welding & Safety Aprons"
-                  fill
-                  className="object-contain p-3"
-                />
-              </div>
-              <h4 className="font-serif font-bold text-xl text-stone-900 group-hover:text-brand-600 transition-colors">
-                Welding & Safety Aprons
-              </h4>
+            <div className="relative w-44 h-44 mx-auto mb-4 rounded-2xl overflow-hidden bg-white border border-stone-100 shadow-sm group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
+              <Image
+                src="/static/images/Aprons/Apron image 1.jpg"
+                alt="Leather Welding & Safety Aprons"
+                fill
+                className="object-contain p-3"
+              />
             </div>
-            <div className="mt-4 pt-3 border-t border-stone-100 inline-flex items-center justify-center text-sm font-bold text-brand-600 group-hover:text-brand-700">
-              <span>From $2.50 / piece</span>
-              <ArrowRight className="w-4 h-4 ml-1.5 transition-transform duration-200 group-hover:translate-x-1" />
-            </div>
+            <h4 className="font-serif font-bold text-xl text-stone-900 group-hover:text-brand-600 transition-colors">
+              Welding & Safety Aprons
+            </h4>
           </Link>
         </div>
       </div>
