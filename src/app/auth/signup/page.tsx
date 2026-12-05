@@ -80,7 +80,13 @@ export default function SignUpPage() {
         <div className="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-8">
           <div className="text-center mb-8">
             <Link href="/" className="inline-block mb-6">
-              <Image src="/static/images/logo.jpg" alt="Lari Industries" className="w-16 h-16 mx-auto rounded-2xl" />
+              <Image
+                src="/static/images/logo.jpg"
+                alt="Lari Industries"
+                width={64}
+                height={64}
+                className="w-16 h-16 mx-auto rounded-2xl object-cover"
+              />
             </Link>
             <h1 className="text-3xl font-serif font-black text-stone-900">Create Account</h1>
             <p className="text-stone-500 mt-2">Join Lari Industries for faster checkout & order tracking</p>
@@ -191,7 +197,6 @@ export default function SignUpPage() {
               </div>
 
               <Button type="submit" className="w-full py-3.5" isLoading={isLoading}>
-                <Loader2 className="w-5 h-5 mr-2" />
                 Create Account
               </Button>
 

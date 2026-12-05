@@ -198,9 +198,9 @@ export const Navbar = () => {
                     className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-stone-100 transition-colors"
                     aria-label="User menu"
                   >
-                    <div className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center overflow-hidden">
                       {session.user.image ? (
-                        <Image src={session.user.image} alt="" className="w-8 h-8 rounded-full" />
+                        <Image src={session.user.image} alt="" width={32} height={32} className="w-8 h-8 rounded-full object-cover" />
                       ) : (
                         <User className="w-5 h-5 text-brand-600" />
                       )}

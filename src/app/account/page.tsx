@@ -86,13 +86,13 @@ export default function AccountPage() {
         {/* Header */}
         <div className="mb-8">
           <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-500 hover:text-stone-900 mb-4">
-            <Image src="/static/images/logo.jpg" alt="" className="w-5 h-5" />
+            <Image src="/static/images/logo.jpg" alt="Lari Industries" width={20} height={20} className="w-5 h-5 rounded object-cover" />
             Lari Industries
           </Link>
           <div className="flex items-center gap-4">
-            <div className="w-20 h-20 rounded-full bg-brand-100 flex items-center justify-center">
+            <div className="w-20 h-20 rounded-full bg-brand-100 flex items-center justify-center overflow-hidden">
               {session.user.image ? (
-                <Image src={session.user.image} alt="" className="w-20 h-20 rounded-full" />
+                <Image src={session.user.image} alt="" width={80} height={80} className="w-20 h-20 rounded-full object-cover" />
               ) : (
                 <User className="w-10 h-10 text-brand-600" />
               )}

@@ -2,23 +2,33 @@
 
 import React, { useState, Suspense } from 'react';
 import { signIn } from 'next-auth/react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Eye, EyeOff, Loader2, Mail, Lock, User, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Mail, Lock, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
+function getSafeCallbackUrl(rawUrl: string | null): string {
+  if (!rawUrl) return '/';
+  if (!rawUrl.startsWith('/') || rawUrl.startsWith('//') || rawUrl.startsWith('/auth/signin')) {
+    return '/';
+  }
+  return rawUrl;
+}
+
 function SignInContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') || '/';
+  const callbackUrl = getSafeCallbackUrl(searchParams.get('callbackUrl'));
   const error = searchParams.get('error');
+  const isRegistered = searchParams.get('registered') === 'true';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [formError, setFormError] = useState<string | null>(error ? 'Invalid email or password' : null);
+  const [formError, setFormError] = useState<string | null>(
+    error ? 'Invalid email or password' : null
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,20 +37,23 @@ function SignInContent() {
 
     try {
       const result = await signIn('credentials', {
-        email,
+        email: email.trim().toLowerCase(),
         password,
         redirect: false,
       });
 
-      if (result?.error) {
-        setFormError('Invalid email or password');
+      if (!result || result.error || !result.ok) {
+        const message =
+          result?.error && result.error !== 'CredentialsSignin'
+            ? result.error
+            : 'Invalid email or password';
+        setFormError(message);
+        setIsLoading(false);
       } else {
-        router.push(callbackUrl);
-        router.refresh();
+        window.location.assign(callbackUrl);
       }
     } catch (err) {
       setFormError('Something went wrong. Please try again.');
-    } finally {
       setIsLoading(false);
     }
   };
@@ -51,11 +64,24 @@ function SignInContent() {
         <div className="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-8">
           <div className="text-center mb-8">
             <Link href="/" className="inline-block mb-6">
-              <Image src="/static/images/logo.jpg" alt="Lari Industries" className="w-16 h-16 mx-auto rounded-2xl" />
+              <Image
+                src="/static/images/logo.jpg"
+                alt="Lari Industries"
+                width={64}
+                height={64}
+                className="w-16 h-16 mx-auto rounded-2xl object-cover"
+              />
             </Link>
             <h1 className="text-3xl font-serif font-black text-stone-900">Welcome Back</h1>
             <p className="text-stone-500 mt-2">Sign in to access your account and orders</p>
           </div>
+
+          {isRegistered && !formError && (
+            <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
+              <span>Account created successfully! Sign in with your email and password.</span>
+            </div>
+          )}
 
           {formError && (
             <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
@@ -125,7 +151,6 @@ function SignInContent() {
             </div>
 
             <Button type="submit" className="w-full py-3.5" isLoading={isLoading}>
-              <Loader2 className="w-5 h-5 mr-2" />
               Sign In
             </Button>
           </form>

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import connectDB from '@/lib/mongodb';
 import Order from '@/models/Order';
 import { products } from '@/data/products';
@@ -17,8 +19,15 @@ function generateProformaReceiptNumber(): string {
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const email = searchParams.get('email');
+    let email = searchParams.get('email');
     const orderId = searchParams.get('orderId');
+
+    if (!email && !orderId) {
+      const session = await getServerSession(authOptions);
+      if (session?.user?.email) {
+        email = session.user.email;
+      }
+    }
 
     if (!email && !orderId) {
       return NextResponse.json(

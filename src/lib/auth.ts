@@ -1,16 +1,10 @@
 import { AuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
-import { MongoDBAdapter } from '@next-auth/mongodb-adapter';
-import { MongoClient } from 'mongodb';
-import connectDB, { getMongoUri } from '@/lib/mongodb';
+import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
 import bcrypt from 'bcryptjs';
 
-const client = new MongoClient(getMongoUri());
-const clientPromise = client.connect();
-
 export const authOptions: AuthOptions = {
-  adapter: MongoDBAdapter(clientPromise),
   providers: [
     CredentialsProvider({
       name: 'Credentials',
@@ -19,18 +13,27 @@ export const authOptions: AuthOptions = {
         password: { label: 'Password', type: 'password' },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
+        const email = credentials?.email?.trim().toLowerCase();
+        const password = credentials?.password;
+
+        if (!email || !password) {
           throw new Error('Email and password are required');
         }
 
-        await connectDB();
-        const user = await User.findOne({ email: credentials.email.toLowerCase() }).select('+password');
+        try {
+          await connectDB();
+        } catch (err) {
+          console.error('[Auth] Database connection failed:', err);
+          throw new Error('Authentication service temporarily unavailable. Please try again.');
+        }
+
+        const user = await User.findOne({ email }).select('+password');
 
         if (!user || !user.password) {
           throw new Error('Invalid email or password');
         }
 
-        const isValid = await bcrypt.compare(credentials.password, user.password);
+        const isValid = await bcrypt.compare(password, user.password);
         if (!isValid) {
           throw new Error('Invalid email or password');
         }
