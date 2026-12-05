@@ -125,7 +125,7 @@ export const HeroSection = () => {
               </h4>
             </div>
             <div className="mt-4 pt-3 border-t border-stone-100 inline-flex items-center justify-center text-sm font-bold text-brand-600 group-hover:text-brand-700">
-              <span>From $0.25 / pair</span>
+              <span>From $0.40 / pair</span>
               <ArrowRight className="w-4 h-4 ml-1.5 transition-transform duration-200 group-hover:translate-x-1" />
             </div>
           </Link>

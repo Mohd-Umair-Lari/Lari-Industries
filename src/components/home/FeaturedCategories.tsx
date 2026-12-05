@@ -41,10 +41,10 @@ const CATEGORY_ITEMS = [
   {
     title: 'Industrial Safety',
     category: 'Industrial Safety',
-    priceInfo: 'From $0.25 / pair',
-    count: '11 Products',
+    priceInfo: 'From $0.40 / pair',
+    count: '6 Products',
     image: '/static/images/Gloves Images/welder gloves 1.jpg',
-    description: 'Welder gauntlets, cut resistance, PVC dotted, & utility gloves.',
+    description: 'Welder gauntlets, drill work, leather combo, & utility gloves.',
   },
   {
     title: 'Harness Leather',
